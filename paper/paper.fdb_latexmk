@@ -1,0 +1,33 @@
+# Fdb version 4
+["bibtex paper"] 1782409177.70186 "paper.aux" "paper.bbl" "paper" 1782409252.15728 0
+  "./references.bib" 1782400532 201 114546a9a37afaa940f36ddc6db99407 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/bibtex/bst/bibtex/plain.bst" 1291864736 20613 bd3fbfa9f64872b81ac57a0dd2ed855f ""
+  "paper.aux" 1782409251 228 d63ce749c8076f69cecba9d00954820b "pdflatex"
+  (generated)
+  "paper.bbl"
+  "paper.blg"
+  (rewritten before read)
+["pdflatex"] 1782409250.79527 "c:/Users/ASUS/Desktop/prog/spanql/paper/paper.tex" "paper.pdf" "paper" 1782409252.15801 0
+  "C:/Users/ASUS/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1782409164 80909 eab91d9745dd2edfd62a31d53cd5fe15 ""
+  "C:/Users/ASUS/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1782409174 13366610 3488ad921c7a437078e052b165c257e7 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/tfm/public/cm/cmbx12.tfm" 1136765053 1324 c910af8c371558dc20f2d7822f66fe64 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/tfm/public/cm/cmr12.tfm" 1136765053 1288 655e228510b4c2a1abe905c368440826 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/tfm/public/cm/cmr17.tfm" 1136765053 1292 296a67155bdbfc32aa9c636f21e91433 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/tfm/public/cm/cmti10.tfm" 1136765053 1480 aa8e34af0eb6a2941b776984cf1dfdc4 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb" 1247596666 32080 340ef9bf63678554ee606688e7b5339d ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb" 1247596667 35752 024fb6c41858982481f6968b5fc26508 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb" 1247596667 32722 d7379af29a190c3f453aba36302ff5a9 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr17.pfb" 1247596666 32362 bc3f3eec7ab7d65fe700963d4017d32c ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb" 1247596667 37944 359e864bd06cde3b1cf57bb20757fb06 ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/tex/latex/base/article.cls" 1780057299 20144 e6010938fb17dfbae90a243ad7cf351d ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/tex/latex/base/size10.clo" 1780057299 8448 f7d8bfe7b7a3986fbf9022b21b7800cc ""
+  "C:/Users/ASUS/AppData/Local/Programs/MiKTeX/tex/latex/l3backend/l3backend-pdftex.def" 1774811737 30909 7dedb28cb21a1e79c47a35a35ae3c507 ""
+  "c:/Users/ASUS/Desktop/prog/spanql/paper/paper.tex" 1782409250 380 f9c67a67fa8bcae62c0f75eda4bf346f ""
+  "paper.aux" 1782409251 228 d63ce749c8076f69cecba9d00954820b "pdflatex"
+  "paper.bbl" 1782409177 192 0c73ca1ddbec7f447e44720dc6ba0cff "bibtex paper"
+  "paper.tex" 1782409250 380 f9c67a67fa8bcae62c0f75eda4bf346f ""
+  (generated)
+  "paper.aux"
+  "paper.log"
+  "paper.pdf"
+  (rewritten before read)
