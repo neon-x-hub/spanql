@@ -1,0 +1,15 @@
+{
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "types": [
+            "jest",
+            "node"
+        ],
+        "rootDir": ".."
+    },
+    "include": [
+        "**/*.ts",
+        "../src/**/*.ts"
+    ],
+    "exclude": []
+}

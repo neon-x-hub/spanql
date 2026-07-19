@@ -1,0 +1,7 @@
+{
+    "name": "spanql",
+    "private": true,
+    "workspaces": [
+        "packages/*"
+    ]
+}
