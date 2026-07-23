@@ -148,6 +148,8 @@ export interface QueryNode {
   status: QueryNodeStatus;
   dependency_count: number;
   pruned_by: QueryNode | null;
+  /** Parent query node in the execution graph, or null for the root. */
+  parent?: QueryNode | null;
 }
 
 export interface QuerySelection {
