@@ -58,3 +58,11 @@ export {
 export type {
   SelectivityStrategy,
 } from './selectivity/index.js';
+
+// Gateway layer – URL query decoding
+export {
+  GatewayQueryDecoder,
+} from './gateway/index.js';
+export type {
+  GatewayDecoderOptions,
+} from './gateway/index.js';
