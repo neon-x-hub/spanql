@@ -116,6 +116,7 @@ export class GatewayQueryDecoder {
       dependency_count: 0,
       pruned_by: null,
       parent: parentQueryNode,
+      activePath: parentType ? `${parentType}.${tree.root}` : type,
     };
 
     if (tree.children && tree.children.length > 0) {

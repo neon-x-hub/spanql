@@ -150,6 +150,8 @@ export interface QueryNode {
   pruned_by: QueryNode | null;
   /** Parent query node in the execution graph, or null for the root. */
   parent?: QueryNode | null;
+  /** The path from which the node got spanned, e.g. "book.author". */
+  activePath?: string;
 }
 
 export interface QuerySelection {

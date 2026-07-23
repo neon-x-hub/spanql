@@ -161,11 +161,13 @@ describe('GatewayQueryDecoder', () => {
 
       expect(rootNode.type).toBe('author');
       expect(rootNode.parent).toBeNull();
+      expect(rootNode.activePath).toBe('author');
       expect(rootNode.children).toHaveLength(1);
 
       const childNode = rootNode.children![0];
       expect(childNode.type).toBe('book'); // Correctly mapped from 'best_selling' relation targeting 'book'
       expect(childNode.parent).toBe(rootNode);
+      expect(childNode.activePath).toBe('author.best_selling');
       expect(childNode.params).toHaveLength(1);
       expect(childNode.params[0].attr).toBe('name');
       expect(childNode.params[0].value.value).toBe('Sci-Fi Book');
