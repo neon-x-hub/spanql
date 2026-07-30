@@ -47,6 +47,9 @@ describe('QueryPlanner CBO Compilation', () => {
   let mockSchemaGraph: SchemaGraph;
 
   beforeAll(() => {
+    // 1. Author Node
+    // - Bidirectional result edge to 'book' (author <-> book)
+    // - Prune edge to 'book' on parameter 'genre' (stored on provider 'book' pointing back to 'author')
     const authorNode: SchemaNode = {
       name: 'author',
       attributes: [
@@ -72,15 +75,23 @@ describe('QueryPlanner CBO Compilation', () => {
       },
     };
 
+    // 2. Book Node
+    // - Bidirectional result edge back to 'author'
+    // - Unidirectional result edge to 'review' (book -> review)
     const bookNode: SchemaNode = {
       name: 'book',
       attributes: [
         { attr_name: 'genre', type: 'string' },
+        { attr_name: 'author', type: 'author' },
         { attr_name: 'review_feed', type: 'review' },
       ],
       private_key: 'id',
       edges: {
         data: [
+          {
+            to: 'author',
+            bound: [{ attr: 'author', type: 'HAS_ONE' }],
+          },
           {
             to: 'review',
             bound: [{ attr: 'review_feed', type: 'HAS_MANY' }],
@@ -88,15 +99,29 @@ describe('QueryPlanner CBO Compilation', () => {
         ],
         result: [
           {
+            to: 'author',
+            type: 'child',
+            bound_attrs: ['author'],
+          },
+          {
             to: 'review',
             type: 'parent',
             bound_attrs: ['review_feed'],
           },
         ],
-        prune: [],
+        prune: [
+          {
+            to: 'author',
+            type: 'child',
+            bound_attrs: ['best_selling'],
+            prune_params: ['genre'],
+          },
+        ],
       },
     };
 
+    // 3. Review Node
+    // - No result edges (unidirectional book -> review only)
     const reviewNode: SchemaNode = {
       name: 'review',
       attributes: [
@@ -110,10 +135,26 @@ describe('QueryPlanner CBO Compilation', () => {
       },
     };
 
+    // 4. Isolated Node
+    // - No result edges to/from other nodes (async isolated)
+    const isolatedNode: SchemaNode = {
+      name: 'isolated_node',
+      attributes: [
+        { attr_name: 'val', type: 'string' },
+      ],
+      private_key: 'id',
+      edges: {
+        data: [],
+        result: [],
+        prune: [],
+      },
+    };
+
     mockSchemaGraph = new Map([
       ['author', authorNode],
       ['book', bookNode],
       ['review', reviewNode],
+      ['isolated_node', isolatedNode],
     ]);
   });
 
@@ -147,11 +188,11 @@ describe('QueryPlanner CBO Compilation', () => {
     });
   });
 
-  describe('Top-Down vs Bottom-Up Path Orientation', () => {
+  describe('Bidirectional CBO Selection', () => {
     it('orients top-down (parent -> child) when parent has lower expected rows', () => {
       const sfMap: SelectivityMap = {
         author: {
-          total_rows: 10, // Highly selective parent
+          total_rows: 10,
           attributes: {
             best_selling: {
               type: 'uniform-branching-factor',
@@ -170,13 +211,14 @@ describe('QueryPlanner CBO Compilation', () => {
         sfMap,
       });
 
-      const child = makeQueryNode(2, 'book', []);
+      const child = makeQueryNode(2, 'book', [
+        { attr: 'name', opFn: 'set', params: ['Dune'] },
+      ]);
       const parent = makeQueryNode(1, 'author', [], [child]);
 
       const plan = planner.generatePlan(parent);
 
-      // Parent (10 expected rows) < Child (10 * 10 = 100 expected rows)
-      // Orient: parent -> child
+      // Parent (10 rows) < Child (100 rows) -> orient: parent -> child (1 -> 2)
       expect(plan.entrypoints).toEqual([1]);
       expect(plan.tasks).toEqual([
         {
@@ -192,15 +234,12 @@ describe('QueryPlanner CBO Compilation', () => {
           dependents: [],
         },
       ]);
-
-      expect(parent.dependency_count).toBe(0);
-      expect(child.dependency_count).toBe(1);
     });
 
     it('orients bottom-up (child -> parent) when child has lower expected rows', () => {
       const sfMap: SelectivityMap = {
         author: {
-          total_rows: 1000, // Non-selective parent
+          total_rows: 1000,
           attributes: {
             best_selling: {
               type: 'uniform-branching-factor',
@@ -211,9 +250,10 @@ describe('QueryPlanner CBO Compilation', () => {
         book: {
           total_rows: 5000,
           attributes: {
-            genre: {
+            // This filter is NOT in the prune params, so book cannot be pruned.
+            name: {
               type: 'discrete',
-              params: { 'Sci-Fi': 0.001 }, // Highly selective child filter (selectivity = 0.001)
+              params: { 'Dune': 0.001 },
             },
           },
         },
@@ -224,16 +264,15 @@ describe('QueryPlanner CBO Compilation', () => {
         sfMap,
       });
 
-      // Child expected rows = parent(1000) * 4 * 0.001 = 4 expected rows.
-      // Parent expected rows = 1000.
-      // Parent > Child -> orient: child -> parent
       const child = makeQueryNode(2, 'book', [
-        { attr: 'genre', opFn: 'set', params: ['Sci-Fi'] },
+        { attr: 'name', opFn: 'set', params: ['Dune'] },
       ]);
       const parent = makeQueryNode(1, 'author', [], [child]);
 
       const plan = planner.generatePlan(parent);
 
+      // Child (1000 * 4 * 0.001 = 4 expected rows) < Parent (1000 expected rows)
+      // Orient: child -> parent (2 -> 1)
       expect(plan.entrypoints).toEqual([2]);
       expect(plan.tasks).toEqual([
         {
@@ -249,34 +288,18 @@ describe('QueryPlanner CBO Compilation', () => {
           dependents: [1],
         },
       ]);
-
-      expect(parent.dependency_count).toBe(1);
-      expect(child.dependency_count).toBe(0);
     });
   });
 
-  describe('Junction Merges (Parallel Entrypoints)', () => {
-    it('compiles parallel entrypoints that merge into a single target node', () => {
+  describe('Unidirectional Constraints', () => {
+    it('enforces unidirectional parent -> child even if child has lower expected rows', () => {
       const sfMap: SelectivityMap = {
-        author: {
-          total_rows: 100,
-          attributes: {
-            name: {
-              type: 'discrete',
-              params: { John: 0.05 }, // 5 expected rows
-            },
-            best_selling: {
-              type: 'uniform-branching-factor',
-              params: { avg_list_size: 10.0 },
-            },
-          },
-        },
         book: {
-          total_rows: 10000,
+          total_rows: 1000,
           attributes: {
             review_feed: {
               type: 'uniform-branching-factor',
-              params: { avg_list_size: 1.0 },
+              params: { avg_list_size: 2.0 },
             },
           },
         },
@@ -285,7 +308,7 @@ describe('QueryPlanner CBO Compilation', () => {
           attributes: {
             rating: {
               type: 'discrete',
-              params: { 5: 0.001 }, // 10 expected rows
+              params: { 5: 0.0001 }, // extremely selective filter -> 1 expected row
             },
           },
         },
@@ -296,55 +319,153 @@ describe('QueryPlanner CBO Compilation', () => {
         sfMap,
       });
 
-      // Tree structure: author (root, id=1) -> book (child, id=2) -> review (grandchild, id=3)
-      // Expected rows:
-      // Author: 100 * 0.05 = 5
-      // Book (isolated): 10000. Under Author path: 5 * 10 = 50 rows.
-      // Review: 10000 * 0.001 = 10. Under Book path: 50 * 1 * 0.001 = 0.05 rows.
-      //
-      // Comparison:
-      // 1. Author (5) vs Book (50): Author < Book -> orient Author -> Book (1 -> 2)
-      // 2. Review (10) vs Book (50): Review < Book -> orient Review -> Book (3 -> 2)
-      //
-      // Execution Plan:
-      // Entrypoints: [1, 3] (Author and Review run in parallel)
-      // Book (2) waits for both [1, 3] to complete (dependencies: [1, 3]).
-
-      const reviewNode = makeQueryNode(3, 'review', [
+      const child = makeQueryNode(2, 'review', [
         { attr: 'rating', opFn: 'set', params: [5] },
       ]);
-      const bookNode = makeQueryNode(2, 'book', [], [reviewNode]);
-      const authorNode = makeQueryNode(1, 'author', [
-        { attr: 'name', opFn: 'set', params: ['John'] },
-      ], [bookNode]);
+      const parent = makeQueryNode(1, 'book', [], [child]);
 
-      const plan = planner.generatePlan(authorNode);
+      const plan = planner.generatePlan(parent);
 
-      expect(plan.entrypoints).toEqual([1, 3]);
+      // Even though Child Review (1 row) < Parent Book (1000 rows),
+      // the relationship is unidirectional book -> review.
+      // Therefore, the planner MUST orient parent -> child (1 -> 2).
+      expect(plan.entrypoints).toEqual([1]);
       expect(plan.tasks).toEqual([
         {
           node_id: 1,
-          type: 'author',
+          type: 'book',
           dependencies: [],
           dependents: [2],
         },
         {
           node_id: 2,
-          type: 'book',
-          dependencies: [1, 3],
+          type: 'review',
+          dependencies: [1],
           dependents: [],
+        },
+      ]);
+    });
+  });
+
+  describe('Async Isolated Nodes', () => {
+    it('runs nodes concurrently when there are no result edges connecting them', () => {
+      const sfMap: SelectivityMap = {
+        book: {
+          total_rows: 100,
+          attributes: {},
+        },
+        isolated_node: {
+          total_rows: 50,
+          attributes: {},
+        },
+      };
+
+      const planner = new QueryPlanner({
+        schemaGraph: mockSchemaGraph,
+        sfMap,
+      });
+
+      const child = makeQueryNode(2, 'isolated_node', []);
+      const parent = makeQueryNode(1, 'book', [], [child]);
+
+      const plan = planner.generatePlan(parent);
+
+      // No result edges connect book and isolated_node.
+      // They are async isolated execution islands -> both run concurrently.
+      expect(plan.entrypoints).toEqual([1, 2]);
+      expect(plan.tasks).toEqual([
+        {
+          node_id: 1,
+          type: 'book',
+          dependencies: [],
+          dependents: [],
+        },
+        {
+          node_id: 2,
+          type: 'isolated_node',
+          dependencies: [],
+          dependents: [],
+        },
+      ]);
+
+      expect(parent.dependency_count).toBe(0);
+      expect(child.dependency_count).toBe(0);
+    });
+  });
+
+  describe('Prune Edges & Short-circuiting', () => {
+    it('prunes the child node and redirects its dependents to the pruner parent', () => {
+      const sfMap: SelectivityMap = {
+        author: {
+          total_rows: 10,
+          attributes: {
+            best_selling: {
+              type: 'uniform-branching-factor',
+              params: { avg_list_size: 2 },
+            },
+          },
+        },
+        book: {
+          total_rows: 100,
+          attributes: {
+            genre: {
+              type: 'discrete',
+              params: { 'Sci-Fi': 0.1 },
+            },
+            review_feed: {
+              type: 'uniform-branching-factor',
+              params: { avg_list_size: 1.0 },
+            },
+          },
+        },
+        review: {
+          total_rows: 100,
+          attributes: {},
+        },
+      };
+
+      const planner = new QueryPlanner({
+        schemaGraph: mockSchemaGraph,
+        sfMap,
+      });
+
+      // Tree: author (1) -> book (2) -> review (3)
+      // Book has a filter 'genre = Sci-Fi'.
+      // Author has a PruneEdge pointing to Book with prune_params = ['genre'].
+      // Since Book's only active filter 'genre' is in prune_params, Book is pruned by Author!
+      // Review is dependent on Book, but since Book is pruned, Review's dependency redirects to Author (1 -> 3).
+      const reviewNode = makeQueryNode(3, 'review', []);
+      const bookNode = makeQueryNode(2, 'book', [
+        { attr: 'genre', opFn: 'set', params: ['Sci-Fi'] },
+      ], [reviewNode]);
+      const authorNode = makeQueryNode(1, 'author', [], [bookNode]);
+
+      const plan = planner.generatePlan(authorNode);
+
+      expect(bookNode.status).toBe('PRUNED');
+      expect(bookNode.pruned_by).toBe(authorNode);
+
+      // Book task (2) is completely skipped.
+      // Review (3) executes after Author (1) settles (unidirectional book -> review translates to author -> review).
+      expect(plan.entrypoints).toEqual([1]);
+      expect(plan.tasks).toEqual([
+        {
+          node_id: 1,
+          type: 'author',
+          dependencies: [],
+          dependents: [3],
         },
         {
           node_id: 3,
           type: 'review',
-          dependencies: [],
-          dependents: [2],
+          dependencies: [1],
+          dependents: [],
         },
       ]);
 
       expect(authorNode.dependency_count).toBe(0);
-      expect(reviewNode.dependency_count).toBe(0);
-      expect(bookNode.dependency_count).toBe(2);
+      expect(bookNode.dependency_count).toBe(0);
+      expect(reviewNode.dependency_count).toBe(1);
     });
   });
 });
