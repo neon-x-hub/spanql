@@ -69,3 +69,8 @@ export {
 export type {
   GatewayDecoderOptions,
 } from './gateway/index.js';
+
+// Resolver layer – context execution wrappers
+export {
+  ResolverContext,
+} from './resolver/index.js';
