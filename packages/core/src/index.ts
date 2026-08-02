@@ -74,3 +74,12 @@ export type {
 export {
   ResolverContext,
 } from './resolver/index.js';
+
+// Validator layer – type validation pipeline
+export {
+  TypeValidator,
+} from './validator/index.js';
+export type {
+  ValidatorFn,
+  ValidatorsRegistry,
+} from './validator/index.js';
