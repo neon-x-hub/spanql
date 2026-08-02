@@ -44,9 +44,12 @@ export type {
   AnalysisStrategy,
 } from './analyzer/index.js';
 
-// Planner layer – schema hydration orchestrator
+// Planner layer – schema hydration orchestrator & query planner
 export { hydrateSchemaGraph, HydrationValidationError } from './planner/schema-hydrator.js';
 export type { HydratorOptions, ResolverFileMap } from './planner/schema-hydrator.js';
+export { QueryPlanner } from './planner/query-planner.js';
+export type { QueryPlannerOptions } from './planner/query-planner.js';
+export type { ExecutionPlan, ExecutionNode } from './planner/types.js';
 
 // Selectivity layer – selectivity factor calculation & strategy registry
 export {
