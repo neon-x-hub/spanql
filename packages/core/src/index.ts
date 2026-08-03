@@ -70,9 +70,17 @@ export type {
   GatewayDecoderOptions,
 } from './gateway/index.js';
 
-// Resolver layer – context execution wrappers
+// Resolver layer – context execution wrappers & execution engine
 export {
   ResolverContext,
+  ExecutionEngine,
+} from './resolver/index.js';
+export type {
+  ExecutionEngineOptions,
+  TypeTolerance,
+  NodeRuntimeTelemetry,
+  ExecutionSnapshot,
+  ExecutionReport,
 } from './resolver/index.js';
 
 // Validator layer – type validation pipeline
