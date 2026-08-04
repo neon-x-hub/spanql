@@ -7,7 +7,7 @@ import type { SelectivityRefreshStrategy } from './strategies.js';
 export interface SelectivityMapProviderOptions {
   /** Path to the JSON selectivity map file on disk. */
   mapPath: string;
-  /** Optional refresh strategy. If omitted, the map is treated as static. */
+  /** Optional refresh strategy. If omitted and refreshIntervalMs is provided, reloads from disk directly. */
   refreshStrategy?: SelectivityRefreshStrategy;
   /** Timeout interval to trigger refreshing the selectivity map. */
   refreshIntervalMs?: number;
@@ -16,7 +16,7 @@ export interface SelectivityMapProviderOptions {
 export class SelectivityMapProvider {
   private map: SelectivityMap | null = null;
   private options: SelectivityMapProviderOptions;
-  private timer: NodeJS.Timeout | null = null;
+  private timer: any = null;
   private isRefreshing = false;
 
   constructor(options: SelectivityMapProviderOptions) {
@@ -25,13 +25,13 @@ export class SelectivityMapProvider {
 
   /**
    * Initializes the selectivity map provider by loading the map from disk,
-   * validating it, and starting the refresh schedule if interval/strategy are configured.
+   * validating it, and starting the refresh schedule if interval is configured.
    */
   async initialize(schemaGraph?: SchemaGraph): Promise<void> {
     await this.loadAndValidate(schemaGraph);
 
-    if (this.options.refreshIntervalMs && this.options.refreshStrategy) {
-      this.startTimer(schemaGraph);
+    if (this.options.refreshIntervalMs) {
+      this.startTimer(this.options.refreshIntervalMs, schemaGraph);
     }
   }
 
@@ -50,7 +50,7 @@ export class SelectivityMapProvider {
    */
   close(): void {
     if (this.timer) {
-      clearInterval(this.timer);
+      clearTimeout(this.timer);
       this.timer = null;
     }
   }
@@ -62,31 +62,43 @@ export class SelectivityMapProvider {
     this.map = parsed;
   }
 
-  private startTimer(schemaGraph?: SchemaGraph): void {
+  private startTimer(delayMs: number, schemaGraph?: SchemaGraph): void {
     if (this.timer) {
-      clearInterval(this.timer);
+      clearTimeout(this.timer);
     }
 
-    this.timer = setInterval(async () => {
+    this.timer = setTimeout(async () => {
       if (this.isRefreshing) return;
       this.isRefreshing = true;
 
+      let nextDelay = this.options.refreshIntervalMs || 1000;
+
       try {
+        let newMap: SelectivityMap;
         if (this.options.refreshStrategy) {
-          const newMap = await this.options.refreshStrategy.refresh(this.options.mapPath);
-          validateSelectivityMap(newMap, schemaGraph);
-          this.map = newMap;
+          newMap = await this.options.refreshStrategy.refresh(this.options.mapPath);
+        } else {
+          // File reload direct fallback
+          const content = await readFile(this.options.mapPath, 'utf-8');
+          newMap = JSON.parse(content);
         }
+
+        validateSelectivityMap(newMap, schemaGraph);
+        this.map = newMap;
       } catch (err) {
         process.stderr.write(
-          `[spanql/core] Error during selectivity map refresh: ${err}\n`
+          `[spanql/core] Warning: Selectivity map refresh failed. Keeping current map. Error: ${err}\n`
         );
+        // Error path: trigger backoff retry after 200ms
+        nextDelay = 200;
       } finally {
         this.isRefreshing = false;
+        // Schedule next check recursively
+        this.startTimer(nextDelay, schemaGraph);
       }
-    }, this.options.refreshIntervalMs);
+    }, delayMs);
 
-    if (this.timer.unref) {
+    if (this.timer && this.timer.unref) {
       this.timer.unref();
     }
   }
