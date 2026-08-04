@@ -252,5 +252,75 @@ describe('SelectivityMapProvider & Validation', () => {
       providerInstance.close();
       providerInstance = null;
     });
+
+    it('performs direct file reload when refreshStrategy is omitted', async () => {
+      const mapPath = join(FIXTURE_DIR, 'sf_map_direct.json');
+      await writeFile(mapPath, JSON.stringify(VALID_SF_MAP), 'utf-8');
+
+      providerInstance = new SelectivityMapProvider({
+        mapPath,
+        refreshIntervalMs: 200,
+      });
+
+      await providerInstance.initialize();
+      expect(providerInstance.getMap().book.total_rows).toBe(14350);
+
+      // Modify the file on disk directly
+      const updatedMap = {
+        ...VALID_SF_MAP,
+        book: {
+          ...VALID_SF_MAP.book,
+          total_rows: 88888,
+        },
+      };
+      await writeFile(mapPath, JSON.stringify(updatedMap), 'utf-8');
+
+      // Wait for refresh interval
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      expect(providerInstance.getMap().book.total_rows).toBe(88888);
+      providerInstance.close();
+      providerInstance = null;
+    });
+
+    it('retains last valid map and retries with backoff if reload fails', async () => {
+      const mapPath = join(FIXTURE_DIR, 'sf_map_err.json');
+      await writeFile(mapPath, JSON.stringify(VALID_SF_MAP), 'utf-8');
+
+      providerInstance = new SelectivityMapProvider({
+        mapPath,
+        refreshIntervalMs: 200,
+      });
+
+      await providerInstance.initialize();
+      expect(providerInstance.getMap().book.total_rows).toBe(14350);
+
+      // Write invalid/corrupt JSON content to disk
+      await writeFile(mapPath, 'invalid-json-{::}', 'utf-8');
+
+      // Wait 350ms (interval fires)
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      // Map should still return the last valid version (14350 total rows)
+      expect(providerInstance.getMap().book.total_rows).toBe(14350);
+
+      // Overwrite with a valid map again
+      const restoredMap = {
+        ...VALID_SF_MAP,
+        book: {
+          ...VALID_SF_MAP.book,
+          total_rows: 77777,
+        },
+      };
+      await writeFile(mapPath, JSON.stringify(restoredMap), 'utf-8');
+
+      // Wait 350ms for backoff / next interval to fire and recover
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      expect(providerInstance.getMap().book.total_rows).toBe(77777);
+
+      providerInstance.close();
+      providerInstance = null;
+    });
   });
 });
