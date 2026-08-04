@@ -91,3 +91,8 @@ export type {
   ValidatorFn,
   ValidatorsRegistry,
 } from './validator/index.js';
+
+// Stitcher layer – bottom-up reference-swap stitching
+export {
+  StitchingEngine,
+} from './stitcher/index.js';
