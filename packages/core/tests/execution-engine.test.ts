@@ -260,4 +260,57 @@ describe('ExecutionEngine Pipeline', () => {
       expect(report.data[1]).toEqual([{ id: 'a1', name: 'John', age: 'thirty' }]);
     });
   });
+
+  describe('Resolver Retries and Backoff', () => {
+    it('succeeds if resolver fails initially but succeeds on retry within limits', async () => {
+      const plan: ExecutionPlan = {
+        entrypoints: [1],
+        tasks: [
+          { node_id: 1, type: 'author', dependencies: [], dependents: [] },
+        ],
+      };
+      const rootNode = makeQueryNode(1, 'author', 'author', []);
+
+      let calls = 0;
+      const resolvers = {
+        author: async () => {
+          calls++;
+          if (calls === 1) {
+            throw new Error('Transient DB timeout');
+          }
+          return [{ id: 'a1', name: 'John Doe', age: 40 }];
+        },
+      };
+
+      const engine = new ExecutionEngine({ retry: 2, backoff: 20 });
+      const report = await engine.execute(rootNode, plan, resolvers, mockSchemaGraph);
+
+      expect(calls).toBe(2);
+      expect(report.data[1]).toEqual([{ id: 'a1', name: 'John Doe', age: 40 }]);
+    });
+
+    it('fails if resolver fails continuously and exceeds max retries', async () => {
+      const plan: ExecutionPlan = {
+        entrypoints: [1],
+        tasks: [
+          { node_id: 1, type: 'author', dependencies: [], dependents: [] },
+        ],
+      };
+      const rootNode = makeQueryNode(1, 'author', 'author', []);
+
+      let calls = 0;
+      const resolvers = {
+        author: async () => {
+          calls++;
+          throw new Error('Persistent DB crash');
+        },
+      };
+
+      const engine = new ExecutionEngine({ retry: 3, backoff: 10 });
+      await expect(engine.execute(rootNode, plan, resolvers, mockSchemaGraph)).rejects.toThrow(
+        'Persistent DB crash'
+      );
+      expect(calls).toBe(3);
+    });
+  });
 });
