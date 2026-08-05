@@ -101,6 +101,8 @@ export class ExecutionEngine {
       let hasFailed = false;
 
       const typeTolerance = this.typeTolerance;
+      const retry = this.options.retry ?? 1;
+      const backoff = this.options.backoff ?? 50;
 
       function triggerTask(nodeId: number) {
         if (hasFailed) return;
@@ -130,7 +132,23 @@ export class ExecutionEngine {
 
             const ctx = getResolverContext(node);
             node.status = 'RESOLVING';
-            const res = await resolver(ctx);
+            
+            let res: any[] | null = null;
+            let attempt = 0;
+            while (true) {
+              try {
+                attempt++;
+                res = await resolver(ctx);
+                break;
+              } catch (err) {
+                if (attempt < retry) {
+                  await new Promise((resolveTimeout) => setTimeout(resolveTimeout, backoff));
+                  continue;
+                }
+                throw err;
+              }
+            }
+
             if (res && Array.isArray(res)) {
               node.results = res;
             }
