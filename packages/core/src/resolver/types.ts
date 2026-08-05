@@ -16,6 +16,10 @@ export interface ExecutionEngineOptions {
   typeTolerance?: TypeTolerance;
   /** Optional custom type validators to merge into the registry. */
   customValidators?: ValidatorsRegistry;
+  /** Retry times for each resolver to consider that its execution failed. Default: 1. */
+  retry?: number;
+  /** Delay in milliseconds between each retry attempt. Default: 50ms. */
+  backoff?: number;
 }
 
 /**
