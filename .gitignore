@@ -35,5 +35,29 @@ Thumbs.db
 .env.local
 .env.*.local
 
-# Dev docs drafs
+# Dev docs drafts
 .devdocs/
+
+# LaTeX build intermediates (paper/)
+# Keep: paper.tex, references.bib, paper.pdf, *.py, figures
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.nav
+paper/*.snm
+paper/*.vrb
+paper/*.bcf
+paper/*.run.xml
+paper/*.idx
+paper/*.ind
+paper/*.ilg
+paper/*-blx.bib
+paper/*.fdb_latexmk
