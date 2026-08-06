@@ -1,4 +1,5 @@
 import type { QueryNode, SchemaGraph } from '@spanql/ql-lib';
+import { applyModifiers } from '../resolver/modifier-applier.js';
 
 /**
  * StitchingEngine.
@@ -28,7 +29,10 @@ export class StitchingEngine {
     // 1. Bottom-up post-order traversal to perform stitching
     this.traverseAndStitch(rootNode);
 
-    // 2. Return the fully nested root results
+    // 2. Recursively prune unrequested fields from results
+    rootNode.results = this.pruneRecords(rootNode, rootNode.results);
+
+    // 3. Return the fully nested root results
     return rootNode.results;
   }
 
@@ -47,8 +51,9 @@ export class StitchingEngine {
 
     if (node.children) {
       for (const child of node.children) {
-        // Skip child if it is pruned since its payload is already nested within this parent node
+        // Apply modifiers to pruned nodes since they are already nested in parent records
         if (child.status === 'PRUNED') {
+          this.applyPrunedChildModifiers(node, child);
           continue;
         }
 
@@ -139,5 +144,98 @@ export class StitchingEngine {
       }
     }
     return childRecords;
+  }
+
+  /**
+   * Applies modifiers (filters/pagination) to a pruned child's nested objects inside parent records.
+   */
+  private applyPrunedChildModifiers(parent: QueryNode, child: QueryNode): void {
+    if (!child.modifiers) return;
+    const parentRecords = this.getNodeRecords(parent);
+    if (parentRecords.length === 0) return;
+
+    const fieldName = child.activePath ? child.activePath.split('.').pop()! : child.type;
+    const parentNodeDef = this.schemaGraph.get(parent.type);
+    if (!parentNodeDef) return;
+
+    const attrDef = parentNodeDef.attributes.find((a) => a.attr_name === fieldName);
+    const isList = attrDef ? (attrDef.type.startsWith('[') && attrDef.type.endsWith(']')) : false;
+
+    for (const parentRecord of parentRecords) {
+      if (!parentRecord) continue;
+      const val = parentRecord[fieldName];
+      if (val !== undefined && val !== null) {
+        if (Array.isArray(val)) {
+          parentRecord[fieldName] = applyModifiers(child, val);
+        } else {
+          const filtered = applyModifiers(child, [val]);
+          parentRecord[fieldName] = isList ? filtered : (filtered[0] ?? null);
+        }
+      }
+    }
+  }
+
+  /**
+   * Recursively prunes/omits unrequested fields from resolving result objects.
+   * Returns a fresh array of pruned record objects.
+   */
+  private pruneRecords(node: QueryNode, records: any[]): any[] {
+    if (!records || records.length === 0) return records;
+
+    const hasSelections = node.params.length > 0;
+    const requestedAttrs = new Set(node.params.map((p) => p.attr.split('.').pop()!));
+    const childFieldsMap = new Map<string, QueryNode>();
+
+    if (node.children) {
+      for (const child of node.children) {
+        const fieldName = child.activePath ? child.activePath.split('.').pop()! : child.type;
+        childFieldsMap.set(fieldName, child);
+      }
+    }
+
+    const pruned: any[] = [];
+
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
+      if (!record || typeof record !== 'object') {
+        pruned.push(record);
+        continue;
+      }
+
+      const filtered: any = {};
+      
+      if (hasSelections) {
+        // Keep only explicitly requested attributes
+        for (const attr of requestedAttrs) {
+          if (record[attr] !== undefined) {
+            filtered[attr] = record[attr];
+          }
+        }
+      } else {
+        // Keep all attributes of this record (except child relation fields which are handled below)
+        for (const key of Object.keys(record)) {
+          if (!childFieldsMap.has(key)) {
+            filtered[key] = record[key];
+          }
+        }
+      }
+
+      // Recursively prune child structures
+      for (const [fieldName, childNode] of childFieldsMap.entries()) {
+        const val = record[fieldName];
+        if (val === null) {
+          filtered[fieldName] = null;
+        } else if (val !== undefined) {
+          if (Array.isArray(val)) {
+            filtered[fieldName] = this.pruneRecords(childNode, val);
+          } else {
+            const prunedChild = this.pruneRecords(childNode, [val]);
+            filtered[fieldName] = prunedChild[0] ?? null;
+          }
+        }
+      }
+      pruned.push(filtered);
+    }
+    return pruned;
   }
 }
