@@ -129,6 +129,32 @@ export class ResolverContext {
   }
 
   /**
+   * Helper that checks if a child relation matched by fieldName was requested in the query tree.
+   *
+   * @param fieldName - The relationship property attribute name on the current entity (e.g. "best_selling").
+   * @returns True if the child relation is present in the query, otherwise false.
+   */
+  hasChild(fieldName: string): boolean {
+    if (!this.node.children) return false;
+    const expectedChildPath = `${this.node.type}.${fieldName}`;
+    return this.node.children.some((c) => c.activePath === expectedChildPath);
+  }
+
+  /**
+   * Safe traversal helper that returns the child node's ResolverContext if it exists,
+   * or null if the child relation was not requested in the query tree.
+   *
+   * @param fieldName - The relationship property attribute name on the current entity.
+   * @returns The child node's ResolverContext or null.
+   */
+  childOrNull(fieldName: string): ResolverContext | null {
+    if (this.hasChild(fieldName)) {
+      return this.child(fieldName);
+    }
+    return null;
+  }
+
+  /**
    * Traverses to the ResolverContext of the parent node.
    *
    * @param expectedActivePath - The expected active path of the current node (e.g. "author.best_selling") to enforce context-safe execution boundaries.

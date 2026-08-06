@@ -147,5 +147,21 @@ describe('ResolverContext Wrapper', () => {
         /Parent context not available/
       );
     });
+    it('safely checks child existence using hasChild and childOrNull', () => {
+      const childNode = makeQueryNode(2, 'book', 'author.best_selling', []);
+      const parentNode = makeQueryNode(1, 'author', 'author', [], [childNode]);
+
+      const parentCtx = new ResolverContext(parentNode);
+
+      expect(parentCtx.hasChild('best_selling')).toBe(true);
+      expect(parentCtx.hasChild('non_existent')).toBe(false);
+
+      const resolvedChild = parentCtx.childOrNull('best_selling');
+      expect(resolvedChild).toBeInstanceOf(ResolverContext);
+      expect(resolvedChild?.type).toBe('book');
+
+      const nullChild = parentCtx.childOrNull('non_existent');
+      expect(nullChild).toBeNull();
+    });
   });
 });
