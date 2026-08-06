@@ -57,7 +57,7 @@ const analyzer = new ResolverAnalyzer(new RegexAnalysisStrategy());
  * @returns The hydrated SchemaGraph.
  */
 export async function hydrateSchemaGraph(options: HydratorOptions): Promise<SchemaGraph> {
-  const { schemaPath, resolverFiles } = options;
+  const { schemaPath, resolverFiles, resolverFuncs } = options;
 
   // Phase 1 – compile skeleton graph from YAML
   const graph = await loadSchemaGraph({ schemaPath });
@@ -67,18 +67,21 @@ export async function hydrateSchemaGraph(options: HydratorOptions): Promise<Sche
 
   await Promise.all(
     entityNames.map(async (entityName) => {
-      const resolverPath = resolverFiles[entityName];
+      let sourceText: string | null = null;
 
-      // No resolver registered for this entity – leave edge arrays empty
-      if (resolverPath === undefined) return;
+      if (resolverFuncs && resolverFuncs[entityName]) {
+        sourceText = resolverFuncs[entityName].toString();
+      } else if (resolverFiles && resolverFiles[entityName]) {
+        const resolverPath = resolverFiles[entityName];
+        sourceText = await safeReadResolver(entityName, resolverPath);
+      }
 
-      // Read the resolver source (failure is non-fatal; warning emitted)
-      const sourceText = await safeReadResolver(entityName, resolverPath);
+      // No resolver registered or read failed – leave edge arrays empty
       if (sourceText === null) return;
 
       // Convert the loaded source text strictly to a function representation for strategy isolation
       const resolverFn = (() => {}) as Function;
-      resolverFn.toString = () => sourceText;
+      resolverFn.toString = () => sourceText!;
 
       // Parse edge declarations from the resolver function
       const { resultEdges: parsedResult, pruneEdges: parsedPrune } =

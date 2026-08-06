@@ -17,7 +17,11 @@ export interface HydratorOptions {
    * Map of entity name → resolver file path.
    * Entities missing from this map are left with empty result/prune arrays.
    */
-  resolverFiles: ResolverFileMap;
+  resolverFiles?: ResolverFileMap;
+  /**
+   * Optional map of entity name → resolver functions.
+   */
+  resolverFuncs?: Record<string, Function>;
 }
 
 /**
