@@ -1,6 +1,7 @@
 import type { QueryNode, SchemaGraph } from '@spanql/ql-lib';
 import type { ExecutionPlan } from '../planner/types.js';
 import { TypeValidator } from '../validator/type-validator.js';
+import { applyModifiers } from './modifier-applier.js';
 import { ResolverContext } from './resolver-context.js';
 import type {
   ExecutionEngineOptions,
@@ -150,7 +151,7 @@ export class ExecutionEngine {
             }
 
             if (res && Array.isArray(res)) {
-              node.results = res;
+              node.results = applyModifiers(node, res);
             }
             node.status = 'SETTLED';
 
