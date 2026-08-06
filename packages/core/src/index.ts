@@ -96,3 +96,11 @@ export type {
 export {
   StitchingEngine,
 } from './stitcher/index.js';
+
+// Client layer – unified engine entry orchestrator
+export {
+  SpanQLClient,
+} from './client.js';
+export type {
+  SpanQLClientConfig,
+} from './client.js';
