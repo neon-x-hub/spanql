@@ -32,6 +32,7 @@
   "license": "ISC",
   "dependencies": {
     "@spanql/ql-lib": "*",
+    "cel-js": "^0.8.2",
     "js-yaml": "^4.1.0"
   },
   "devDependencies": {
