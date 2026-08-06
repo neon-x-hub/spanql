@@ -152,6 +152,8 @@ export interface QueryNode {
   parent?: QueryNode | null;
   /** The path from which the node got spanned, e.g. "book.author". */
   activePath?: string;
+  /** Query modifiers (limit, offset, filter). */
+  modifiers?: QueryNodeModifiers;
 }
 
 export interface QuerySelection {
