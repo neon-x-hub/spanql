@@ -1,0 +1,10 @@
+author:
+  id: ID
+  name: string
+  best_selling: book
+
+book:
+  id: ID
+  title: string
+  sales: number
+  author: author

@@ -1,0 +1,16 @@
+{
+  "author": {
+    "total_rows": 10,
+    "attributes": {
+      "id": { "type": "uniform", "params": { "sf": 0.1 } },
+      "name": { "type": "uniform", "params": { "sf": 0.1 } }
+    }
+  },
+  "book": {
+    "total_rows": 100,
+    "attributes": {
+      "id": { "type": "uniform", "params": { "sf": 0.01 } },
+      "title": { "type": "uniform", "params": { "sf": 0.05 } }
+    }
+  }
+}

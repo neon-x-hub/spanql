@@ -1,0 +1,11 @@
+{
+  "name": "@spanql/demo",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@spanql/core": "^1.0.0"
+  }
+}
