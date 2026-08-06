@@ -1,14 +1,666 @@
-\documentclass{article}
-\title{My Research Paper}
-\author{Your Name}
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+
+\setlength{\columnsep}{0.28in}
+
+\title{%
+  Towards Autonomous API Resolution:\\[4pt]
+  A Cost-Based Optimization Framework\\[2pt]
+  for Directed Graph Queries%
+}
+\author{Abderrahmane MEMMOU}
+\date{}
 
 \begin{document}
 \maketitle
 
-\section{Introduction}
-Hello world! This is my live-previewing paper. I am citing a great paper here \cite{sample_reference}.
+% ============================================================
+\begin{abstract}
+Graph query languages such as GraphQL address the under-fetching
+limitations of REST APIs but shift execution complexity to the
+server-side gateway, producing the N$+$1 query problem, selectivity-blind
+resolver orchestration, and verbose textual wire formats that resist
+URL-based caching.  Existing solutions, such as Facebook's DataLoader,
+require manual orchestration and cannot exploit filter selectivity to
+eliminate or reorder resolver calls.  We present \textbf{SpanQL}, a
+cost-based optimization framework that compiles hierarchical directed
+graph queries into efficient concurrent execution DAGs without developer
+intervention.  Three mechanisms are central: (i)~a deterministic Global
+Namespace (GNS) registry that encodes complete query topologies as
+compact Base64 bitmasks---with payload size proportional to schema
+depth rather than to the number of selected fields; (ii)~a static
+analysis pipeline that extracts inter-resolver data dependencies and
+short-circuit pruning boundaries directly from resolver function source
+text; and (iii)~a Cost-Based Optimizer (CBO) that estimates per-node
+cardinalities using five statistical models and orients execution edges
+to minimize critical-path latency.  We measure total framework overhead
+(encoding, decoding, DAG planning, and result stitching, excluding
+database I/O) at 1--4\,ms for query graphs of depth 3--5 on our
+TypeScript prototype.  Theoretical analysis shows that CBO-driven
+pruning reduces effective critical-path latency by a factor of $(1-p)$
+relative to naive parallel execution, where $p$ is the pruning
+fraction.  We report current limitations and concrete future-work
+directions.
+\end{abstract}
 
-% This tells LaTeX where to put the bibliography and what style to use
+% ============================================================
+\section{Introduction}
+
+Modern web applications are built around microservice architectures
+where data is distributed across specialized services.  Constructing a
+single client view frequently requires traversing several entity
+relationships---fetching an author, their best-selling book, and that
+book's publisher---each managed by a separate resolver function backed
+by a distinct data store.
+
+REST APIs handle this by issuing multiple sequential HTTP requests.
+GraphQL~\cite{hartig2018graphql} addresses the traversal problem by
+allowing clients to express the entire hierarchy in one request, but
+per-entity resolver functions execute independently.  Without explicit
+coordination, each parent resolver's output must be fully materialized
+before child resolvers can be dispatched, recreating sequential
+chaining at the gateway.  The widely-used DataLoader
+library~\cite{dataloader2015} mitigates this by batching key lookups
+within a single event-loop tick.  However, three fundamental
+limitations persist:
+
+\begin{enumerate}
+  \item \textbf{Manual orchestration.}  Developers wire DataLoader
+    instances for every relationship, coupling data-access logic to the
+    query framework.
+  \item \textbf{Selectivity blindness.}  DataLoader has no awareness of
+    filter predicates applied to child queries, so it cannot detect that
+    a child resolver could be entirely eliminated by a parent join.
+  \item \textbf{Wire verbosity.}  GraphQL queries are transmitted as
+    JSON strings in POST bodies, preventing URL-based HTTP caching.
+    Payload size grows linearly with the number of requested fields.
+\end{enumerate}
+
+We present \textbf{SpanQL}, a query compilation and autonomous
+execution framework.  Its central thesis is:
+
+\smallskip
+\begin{quote}
+\emph{Given a schema whose topology is compiled into a deterministic
+global namespace, a gateway server can plan and execute graph query
+DAGs using cost-based cardinality estimation, with planning overhead
+that remains negligible relative to database I/O latency.}
+\end{quote}
+\smallskip
+
+\noindent
+This paper makes the following contributions:
+
+\begin{enumerate}
+  \item \textbf{GNS wire protocol} (Section~\ref{sec:gns}).  We show
+    that a full query topology can be encoded as a compact BigInt
+    bitmask over pre-allocated schema slots, with payload size
+    sublinear in the number of selected fields.
+  \item \textbf{Static dependency inference} (Section~\ref{sec:hydrator}).
+    Inter-resolver data dependencies and pruning boundaries are
+    extracted from resolver source text automatically, eliminating
+    manual DataLoader setup.
+  \item \textbf{Cost-based DAG planning} (Section~\ref{sec:cbo}).  A
+    query planner uses path-aware cardinality estimation across five
+    statistical models to orient execution edges and short-circuit
+    dominated resolvers.  We present the closed-form equations for each
+    model, including a numerically stable error-function approach for
+    continuous distributions.
+  \item \textbf{Prototype and analysis} (Section~\ref{sec:analysis}).
+    We implement SpanQL in TypeScript, measure 1--4\,ms total
+    framework overhead at depths 3--5, and derive theoretical latency
+    and wire-size bounds.
+\end{enumerate}
+
+% ============================================================
+\section{Background and Motivation}
+
+\subsection{The N+1 Problem at the API Layer}
+
+For a chain query of depth $d$---where each level depends on the
+resolved IDs of the level above---sequential resolver execution
+incurs total latency:
+\begin{equation}
+  T_{\mathrm{seq}}(d) = \sum_{i=1}^{d} T_{r_i} \approx d\,\bar{T}_r
+  \label{eq:seq}
+\end{equation}
+where $\bar{T}_r$ is the average resolver round-trip time.  For typical
+database-backed resolvers, $\bar{T}_r \in [50, 500]\,$ms, making depth-5
+queries incur 250\,ms to 2.5\,s of serial overhead.  DataLoader
+collapses independent sibling calls into a single batched call but
+provides no benefit for dependent chains and cannot eliminate calls
+entirely.
+
+\subsection{Resolver Pruning as an Optimization Opportunity}
+
+Consider the query: \emph{``Find authors whose best-selling book is
+titled \texttt{"Dune"}.''} Naively, two resolver invocations are
+required: fetch all authors; for each, fetch their best-selling book
+to check the title.  However, if the author resolver receives the
+book's title filter, it can perform the lookup via an internal join,
+and the book resolver need not run at all.  SpanQL calls this
+\emph{resolver pruning}: the child resolver is statically declared to
+be short-circuitable when specific filter predicates are active, and
+the framework enforces this automatically at query time.
+
+\subsection{The Overfetching Tradeoff}
+
+Merging a child's data retrieval into the parent can increase the
+data volume the parent fetches from its backing store---a form of
+server-side overfetching.  SpanQL imposes no hard bound here by
+design.  Developers balance their preferred database access patterns,
+acceptable server-side merging cost, and anticipated query
+distributions.  The final response payload is always exact: the
+selection pruning pass in the stitching engine strips every field not
+explicitly requested by the client.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{spanql_architecture.jpg}
+  \caption{The SpanQL compilation and execution pipeline.  The
+    browser encodes the query into a compact GNS URL (\texttt{r},
+    \texttt{q}, \texttt{p} parameters).  The gateway decodes it,
+    runs the CBO planner to produce an execution DAG, schedules
+    resolvers concurrently, and performs bottom-up stitching with
+    selection pruning to yield the final JSON response.}
+  \label{fig:architecture}
+\end{figure*}
+
+% ============================================================
+\section{Design}
+\label{sec:design}
+
+Figure~\ref{fig:architecture} shows the five sequential stages of the
+SpanQL server pipeline: GNS decoding, static hydration (initialization
+only), cost-based planning, concurrent execution, and bottom-up
+stitching.
+
+\subsection{GNS Wire Protocol}
+\label{sec:gns}
+
+The GNS Registry is the foundation of SpanQL's compact wire format.
+At server initialization, the registry performs a depth-first
+traversal of the schema entity graph in a deterministic order: for
+each entity, scalar attributes are visited alphabetically, followed
+by system modifiers (\texttt{\_limit}, \texttt{\_offset},
+\texttt{\_filter}), followed by relationship sub-trees
+(alphabetical by field name).  Each discovered item receives a
+sequential integer slot index.
+
+Because client and server construct their registries independently
+from the same schema using the same algorithm, slot indices are
+guaranteed to match without out-of-band synchronization.  For paths
+beyond the static pre-computation depth (default 4 hops), the
+registry falls back to a deterministic polynomial hash:
+\begin{equation}
+  \mathrm{index}(p) =
+    \bigl(h_0 \cdot 31 + \mathrm{off}(f_1)\bigr) \cdot 31 + \cdots
+    + \mathrm{off}(f_k)
+\end{equation}
+where $h_0$ is the root entity's position index and $\mathrm{off}(f)$
+is the alphabetical rank of field $f$ within its entity.
+
+A query is transmitted as three URL parameters:
+\begin{itemize}
+  \item \textbf{\texttt{r}:} Root entity context ID (integer derived
+    from alphabetical entity sort).
+  \item \textbf{\texttt{q}:} Base64-encoded BigInt bitmask; bit $i$
+    is set iff slot $i$ is active in the query.
+  \item \textbf{\texttt{p}:} Indexed filter map
+    \texttt{[index:value,~$\ldots$]}, present only for slots
+    with explicit predicates.
+\end{itemize}
+
+\textbf{Worked example.}  A two-entity schema traversed to depth 4
+yields $M = 50$ slots.  The bitmask \texttt{q} requires
+$\lceil 50/6 \rceil = 9$ Base64 characters---\emph{regardless} of
+how many fields are selected.  A GraphQL query string selecting $F$
+fields with average name length $\bar{L} = 8$ bytes requires
+$\approx 30 + 11F$ bytes.  At $F = 30$, SpanQL encodes
+approximately $44$ bytes versus GraphQL's $\approx 360$ bytes---an
+8$\times$ reduction.
+
+\subsection{Schema Hydration via Static Analysis}
+\label{sec:hydrator}
+
+At server initialization, the schema hydrator calls
+\texttt{.toString()} on each registered resolver function and applies
+a regex-based analysis strategy to populate two classes of edges in
+the schema graph.
+
+\textbf{Result edges} declare data-flow dependencies.  Detection
+pattern: \texttt{ctx.child(`\textit{field}').results()} or
+\texttt{ctx.parent(`\textit{path}').results()}.  A result edge
+from entity~$A$ to entity~$B$ means $A$'s resolver must settle
+before $B$'s resolver can be dispatched.
+
+\textbf{Prune edges} declare short-circuit boundaries.  Detection
+pattern: \texttt{const~\{~attrA,~attrB~\}~=~ctx.child(`\textit{field}').params()}.
+The destructured attribute names become \emph{prune parameters}.  If
+all prune parameters for a given edge are present as active filter
+predicates in the child's query node, the child resolver is
+eliminated.
+
+The current implementation uses regex matching on the serialized
+function source.  This is fast and requires no build-time tooling.
+Its limitations are discussed in Section~\ref{sec:limitations}.
+
+\subsection{Cost-Based Query Planner}
+\label{sec:cbo}
+
+The planner processes the decoded query node tree in three phases.
+
+\textbf{Phase 1 --- Prune edge evaluation.}  For each parent-child
+pair, the planner checks whether the child's registered prune
+parameters are all active (i.e., the corresponding
+\texttt{param.value.set} flag is \texttt{true}).  If so, the child
+is marked \texttt{PRUNED} and excluded from DAG scheduling; its
+data will be inlined by the parent resolver.
+
+\textbf{Phase 2 --- Cardinality estimation.}  For each active node,
+the expected row count is estimated using the Selectivity Factor
+Map (SFM), a JSON configuration file specifying per-entity total
+row counts and per-attribute statistical models.  The combined
+selectivity for a node with $k$ active filter predicates is:
+\begin{equation}
+  S_{\mathrm{combined}} = \prod_{i=1}^{k} S_i(\mathrm{pred}_i)
+  \label{eq:independence}
+\end{equation}
+This formula assumes attribute independence; its limitations are
+discussed in Section~\ref{sec:limitations}.  The node cardinality
+at depth $l$ is then:
+\begin{equation}
+  C_l = C_{l-1} \cdot BF_{l-1 \to l} \cdot S_{\mathrm{combined},l}
+  \label{eq:cardinality}
+\end{equation}
+where $BF_{l-1 \to l}$ is the average branching factor from the
+parent relationship.
+
+SpanQL supports five selectivity models:
+
+\smallskip\noindent
+\textbf{Uniform} (\texttt{"uniform"}).  Returns a constant factor
+$\mathrm{sf}$ for all predicate values; suitable for uniformly
+distributed columns.
+
+\smallskip\noindent
+\textbf{Discrete} (\texttt{"discrete"}).  Per-value lookup table:
+$S_i(v) = \mathrm{values}[v] / N$.
+
+\smallskip\noindent
+\textbf{Equi-depth Histogram} (\texttt{"equi-depth-histogram"}).
+For bins $B_j = [b^j_{\min}, b^j_{\max}]$ with row count $c_j$,
+range selectivity is computed by proportional bin overlap.  Because
+the underlying attribute is continuous, a direct point query
+$S_i(v = v_0)$ would be mathematically zero.  We approximate it
+using a discretization delta $\delta = 10^{-3}$, treating the point
+as an interval of fractional width $\delta$ within its bin:
+\begin{equation}
+  S_i(v_0) = \frac{c_j}{N} \cdot \frac{\delta}{b^j_{\max} - b^j_{\min}},
+  \quad v_0 \in B_j
+  \label{eq:hist_point}
+\end{equation}
+The value $\delta = 10^{-3}$ is small relative to any practical bin
+width while remaining numerically stable under floating-point
+arithmetic.
+
+\smallskip\noindent
+\textbf{Parametric Normal} (\texttt{"parametric-normal"}).  For a
+normally distributed column $X \sim \mathcal{N}(\mu, \sigma^2)$,
+the range selectivity for predicate $X > v$ is:
+\begin{equation}
+  S_i(X > v) = 1 - \Phi\!\left(\frac{v - \mu}{\sigma}\right)
+  \label{eq:normal}
+\end{equation}
+where $\Phi$ is the standard normal CDF.  To avoid numerical
+integration, $\Phi$ is expressed via the error function:
+\begin{equation}
+  \Phi(x) = \tfrac{1}{2}\!\left[1 + \mathrm{erf}\!\left(
+    \tfrac{x}{\sqrt{2}}\right)\right]
+  \label{eq:erf}
+\end{equation}
+The implementation uses the polynomial approximation of
+$\mathrm{erf}$ from Abramowitz and Stegun~\cite{abramowitz1964}
+(formula 7.1.26), which achieves absolute error $< 1.5 \times
+10^{-7}$ without any iterative procedure.  The same formulation
+extends to multi-modal distributions through a Gaussian mixture
+model (\texttt{"multi-gaussian-mixture"}), where the mixture
+selectivity is the weighted sum of per-component CDF evaluations.
+
+\smallskip\noindent
+\textbf{Uniform Branching Factor} (\texttt{"uniform-branching-factor"}).
+Used for has-many relationships; expresses average fan-out
+$\bar{b}$.  Reverse branching (child drives parent execution order)
+uses $\bar{b}_{\mathrm{rev}} = (N_{\mathrm{child}} \cdot \bar{b}) /
+N_{\mathrm{parent}}$.
+
+\textbf{Phase 3 --- Edge orientation.}  For each active pair
+connected by a result edge, the planner compares estimated
+cardinalities and orients the edge so that the lower-cardinality
+node executes first, producing a smaller intermediate result for
+the downstream join.  Pairs with no result edge are independent
+entrypoints dispatched concurrently.
+
+\subsection{Concurrent Execution Engine}
+
+Active nodes whose \texttt{dependency\_count} reaches zero are
+dispatched immediately via \texttt{Promise.resolve()}.  As each
+resolver settles, the engine decrements dependents' counters and
+triggers newly eligible tasks.  Failed calls are retried up to a
+configurable limit with exponential backoff.
+
+After a resolver settles, its output is passed through
+\texttt{applyModifiers}: CEL~\cite{googlecel2023} filter expressions
+(\texttt{\_filter}) are evaluated, offset slicing is applied
+(\texttt{\_offset}), and result limits are enforced
+(\texttt{\_limit}).  In \texttt{strong} type-tolerance mode,
+records are validated against schema attribute types before
+dependents are triggered.
+
+\subsection{Stitching and Selection Pruning}
+
+The stitching engine performs a post-order traversal of the query
+node tree.  For each non-pruned child, it constructs a hash map
+keyed by the child entity's private key (the field typed
+\texttt{ID}), enabling $O(1)$ record lookup during parent-slot
+replacement.  Has-one relationships are replaced with the matching
+child object; has-many relationships are replaced with a filtered
+array.
+
+For pruned children, modifiers (CEL filter, \texttt{\_offset},
+\texttt{\_limit}) are applied to the nested objects already embedded
+within parent records, since pruned nodes have no independent
+execution context.
+
+Finally, a recursive attribute pruning pass retains only fields
+explicitly listed in the query.  Nodes with no explicit selections
+default to select-all semantics (all scalar fields retained).  This
+pass ensures the response payload is exact, regardless of
+server-side overfetching incurred at the resolver level.
+
+% ============================================================
+\section{Implementation}
+
+SpanQL is implemented in TypeScript as an npm monorepo with three
+packages.  The isomorphic wire library \texttt{@spanql/ql-lib}
+($\approx$2,200 LOC) contains the GNS registry and slot compiler,
+a DSL lexer and indentation-aware parser, Base64 codec, schema
+validator, and encoder/decoder.  It has no runtime dependencies and
+runs in any ES2020+ environment.
+
+The server-side package \texttt{@spanql/core} ($\approx$1,900 LOC)
+implements the schema hydrator and regex analyzer, CBO query planner,
+concurrent DAG scheduler, stitching engine, and type validator.  It
+depends on \texttt{cel-js} for CEL expression evaluation and
+\texttt{js-yaml} for YAML schema parsing.
+
+The browser-side package \texttt{@spanql/client}
+($\approx$500 LOC) provides \texttt{SpanQLBrowserClient}, which
+compiles textual DSL queries into GNS parameters and dispatches HTTP
+GET requests.  Its only dependency is \texttt{@spanql/ql-lib}.
+
+% ============================================================
+\section{Analysis}
+\label{sec:analysis}
+
+\subsection{Planning Overhead}
+
+A primary concern for any planning framework is whether its overhead
+exceeds the gains it delivers.  We measure end-to-end framework
+latency on our TypeScript prototype with resolvers returning
+immediately (no database I/O), encompassing: GNS decoding, query
+tree construction, DAG planning, and result stitching.  At query
+depths of 3, 4, and 5 entities, the measured overhead is
+consistently \textbf{1--4\,ms}.
+
+For context, local database round-trip latency is typically
+5--50\,ms; remote connections, 50--500\,ms.  SpanQL's planning
+overhead therefore constitutes at most 5\% of total query time in
+the local case and under 1\% in the remote case.
+
+The dominant cost within the planning phase is query tree
+construction, $O(N)$ in the number of active query nodes $N$.  The
+prune edge evaluation phase is $O(N \cdot E)$ where $E$ is the
+number of schema result edges, bounded by schema complexity rather
+than query size.
+
+\subsection{Theoretical Latency Scaling}
+
+Figure~\ref{fig:latency} plots normalized latency ($T / T_r$) as a
+function of query depth $d$ under three execution models.  Let
+$\bar{b} = 1.67$ be the average branching factor of the running
+author-book example.
+
+\smallskip\noindent
+\textbf{Sequential} (equation~\ref{eq:seq}):
+$T_{\mathrm{seq}}(d) = d \cdot T_r$.
+
+\smallskip\noindent
+\textbf{Naive Parallel.}  Sibling resolvers at the same depth
+execute concurrently, reducing time by a factor of $\bar{b}$:
+\begin{equation}
+  T_{\mathrm{naive}}(d) \approx \frac{d \cdot T_r}{\bar{b}}
+  \label{eq:naive}
+\end{equation}
+
+\smallskip\noindent
+\textbf{SpanQL CBO.}  With pruning fraction $p$ (proportion of
+resolver invocations eliminated) applied on top of sibling
+parallelism:
+\begin{equation}
+  T_{\mathrm{CBO}}(d, p) = (1-p) \cdot \frac{d \cdot T_r}{\bar{b}}
+  \label{eq:cbo}
+\end{equation}
+For $p = 0.40$ and $\bar{b} = 1.67$, SpanQL achieves a $1.67\times$
+speedup over Naive Parallel and a $2.78\times$ speedup over
+Sequential at any depth.  These are theoretical bounds; real gains
+depend on query structure, filter activity, and SFM accuracy.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_latency_scaling.pdf}
+  \caption{Theoretical latency scaling normalized by $T_r$ (single
+    resolver time).  SpanQL (CBO, $p{=}0.40$) achieves a $1.67\times$
+    speedup over Naive Parallel at every depth by eliminating pruned
+    resolvers from the critical path.  Shaded region shows the CBO
+    gain over Naive Parallel.  Model parameters: $\bar{b} = 1.67$,
+    $p = 0.40$.}
+  \label{fig:latency}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_wire_comparison.pdf}
+  \caption{Query payload size (bytes) as a function of selected field
+    count~$F$.  SpanQL's bitmask size is fixed at $\lceil M/6 \rceil$
+    bytes for schema of $M$ slots; the payload grows only with filter
+    values ($F_p$, not selections).  Assuming $M = 50$ slots and
+    30\% of fields carry filter values, SpanQL encodes 30 fields in
+    $\approx$44 bytes versus GraphQL's $\approx$360 bytes (8$\times$
+    smaller).}
+  \label{fig:wire}
+\end{figure}
+
+\subsection{Wire Payload Efficiency}
+
+Figure~\ref{fig:wire} plots payload size against selected field count.
+For GraphQL POST bodies ($\bar{L} = 8$ byte average field name):
+\begin{equation}
+  B_{\mathrm{GQL}}(F) = 30 + 11F \text{ bytes}
+  \label{eq:gql_size}
+\end{equation}
+For SpanQL, the bitmask component is a fixed cost:
+\begin{equation}
+  B_q(M) = \left\lceil \tfrac{M}{6} \right\rceil \text{ bytes}
+  \label{eq:bitmask_size}
+\end{equation}
+and the total URL payload grows only with the number of filtered
+fields $F_p \leq F$:
+\begin{equation}
+  B_{\mathrm{SpanQL}}(F_p) = B_{\mathrm{overhead}} + B_q(M) +
+    \alpha \cdot F_p
+  \label{eq:spanql_size}
+\end{equation}
+where $\alpha$ is the average filter value encoding cost.  This is
+sub-linear in $F$, enabling URL-based HTTP caching for GET requests
+and making SpanQL increasingly compact relative to GraphQL as
+queries grow wider.
+
+% ============================================================
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+\paragraph{Fragile static analysis.}
+The regex-based analyzer breaks when developers abstract context API
+calls into helper functions or factory patterns.  A call
+\texttt{getFilters(ctx,~`book')} is invisible to the current
+analyzer.  A robust future implementation will inject a mock
+\texttt{ResolverContext} into each resolver during an initialization
+probe phase, recording all API calls across every possible active
+path configuration.  Because the mock is passed to the real resolver
+function, this approach is completely decoupled from coding style
+and works regardless of how calls are abstracted.
+
+\paragraph{Attribute independence assumption.}
+Equation~\eqref{eq:independence} computes combined selectivity as a
+product of individual attribute selectivities, which is exact only
+when attributes are statistically independent.  When correlated
+attributes are filtered together (e.g., \texttt{city} and
+\texttt{postal\_code}; \texttt{price} and \texttt{category}), the
+product overestimates joint selectivity, causing the planner to
+under-estimate cardinalities and potentially mis-orient edges.
+Future work will introduce multi-dimensional histogram models and
+learned selectivity estimators that explicitly capture
+cross-attribute correlations.
+
+\paragraph{In-process CEL evaluation.}
+The \texttt{\_filter} modifier is evaluated in-process by the
+stitching engine after all records have been fetched.  The database
+always returns its full result set; SpanQL filters in memory.  For
+highly selective predicates on large tables this negates some of the
+latency gains from pruning.  Future work will standardize a
+predicate-passing contract between the framework and database
+adapters, enabling pushdown of CEL predicates to SQL WHERE clauses
+or NoSQL filter operators.
+
+\paragraph{GNS depth limitation and schema evolution.}
+Static GNS matrix precompilation covers only the first 4 hops by
+default.  Adding a new entity field shifts all subsequent slot
+indices, requiring coordinated client-server deployment.  Future
+work includes versioned GNS registries and on-demand dynamic slot
+extension for deep schemas.
+
+\paragraph{Read-only scope.}
+The current implementation supports read-only graph queries.
+Mutations, subscriptions, and streaming results are out of scope.
+
+\paragraph{Selectivity map maintenance.}
+The SFM is a manually maintained JSON file.  Keeping statistical
+model parameters synchronized with the live data distribution
+requires an external collection and refresh pipeline.  SpanQL
+provides a \texttt{ScriptRefreshStrategy} hook but no built-in
+statistics-collection mechanism.
+
+% ============================================================
+\section{Related Work}
+
+\subsection{Batching and Data-Loading}
+
+DataLoader~\cite{dataloader2015} is the standard mitigation for the
+N$+$1 problem in GraphQL gateways.  It coalesces resolver calls
+within one event-loop tick and caches responses by key.  SpanQL
+subsumes DataLoader's batching behavior---sibling resolvers with
+no inter-dependency are dispatched simultaneously by the DAG
+scheduler---while adding cardinality-aware edge orientation and
+resolver pruning, which DataLoader cannot perform.
+
+\subsection{Schema-Driven Query Gateways}
+
+Join Monster~\cite{joinmonster} analyzes the GraphQL query AST
+and compiles it into a single SQL statement with appropriate JOINs,
+achieving database-level predicate pushdown.  However, it is tightly
+coupled to SQL and cannot span heterogeneous data sources.
+SpanQL's resolvers may target any store.  Hasura and PostGraphile
+auto-generate GraphQL APIs from database schemas and compile queries
+to optimized SQL; they achieve strong pushdown but lose the
+flexibility of arbitrary resolver functions.
+
+\subsection{Federated API Gateways}
+
+Apollo Federation~\cite{apollofederation} composes distributed
+schemas from independent subgraph services.  It addresses schema
+composition but relies on static subgraph execution plans without
+cost-based optimization.  SpanQL's CBO could complement federation
+architectures by ordering subgraph calls by estimated cardinality.
+
+\subsection{Compact Query Protocols}
+
+OData~\cite{odata2007} provides standardized URL-encoded filters
+(\texttt{\$filter}, \texttt{\$select}) over REST, enabling GET
+semantics.  Payload size still grows linearly with field count.
+Automatic Persisted Queries (APQ) in GraphQL hash query strings
+to short IDs but require server-side registration and a cache lookup
+per request.  SpanQL's bitmask requires neither.
+
+\subsection{Database Query Optimization}
+
+SpanQL's CBO is conceptually descended from Selinger et al.'s
+access path selection in System~R~\cite{selinger1979access} and
+Graefe's Volcano~\cite{graefe1993volcano} and
+Cascades~\cite{graefe1995cascades} frameworks.  Those systems apply
+CBO to relational algebra over a single engine.  SpanQL adapts the
+core principle---cardinality-guided operator ordering---to a
+multi-resolver, multi-store gateway setting where ``operators'' are
+HTTP-bound resolver functions.
+
+\begin{table}[t]
+  \centering
+  \caption{Qualitative comparison of API resolution systems.
+           \checkmark~=~supported;\;$\circ$~=~partial;\;$\times$~=~not~supported.}
+  \label{tab:comparison}
+  \small
+  \begin{tabular}{@{}l ccccc@{}}
+    \toprule
+    System        & Auto & CBO        & Wire & Push & Multi \\
+                  & Plan &            & Cmp. & Down & Src.  \\
+    \midrule
+    DataLoader    & $\times$ & $\times$ & $\times$ & $\times$ & \checkmark \\
+    Join Monster  & $\circ$  & $\times$ & $\times$ & \checkmark & $\times$ \\
+    Hasura        & \checkmark & $\times$ & $\times$ & \checkmark & $\times$ \\
+    Apollo Fed.   & $\circ$  & $\times$ & $\times$ & $\times$ & \checkmark \\
+    OData         & $\times$ & $\times$ & $\circ$  & \checkmark & $\times$ \\
+    \textbf{SpanQL} & \checkmark & \checkmark & \checkmark & $\times$ & \checkmark \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Conclusion}
+
+We presented SpanQL, a cost-based optimization framework that
+autonomously plans and executes hierarchical API graph queries.  By
+compiling schema topology into a deterministic Global Namespace
+registry, SpanQL encodes complete query topologies in Base64 bitmasks
+that are sub-linear in field count.  A static analysis pipeline
+eliminates manual DataLoader orchestration by inferring inter-resolver
+dependencies from function source text.  The cost-based planner
+estimates cardinalities using five statistical selectivity
+models---including a numerically stable error-function approach for
+continuous distributions---and prunes dominated resolver invocations,
+yielding a theoretical latency reduction proportional to the pruning
+fraction.  Total framework overhead is measured at 1--4\,ms for
+depths 3--5 on our prototype, confirming that planning overhead is
+negligible relative to database I/O.  Open problems include predicate
+pushdown to database adapters, correlation-aware selectivity
+estimation, full AST-based dependency inference, and versioned
+schema evolution.
+
 \bibliographystyle{plain}
 \bibliography{references}
 
