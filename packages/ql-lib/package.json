@@ -1,6 +1,6 @@
 {
   "name": "@spanql/ql-lib",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Isomorphic symmetrical query serialization and GNS matrix mapping library for SpanQL.",
   "type": "module",
   "main": "./dist/index.js",
