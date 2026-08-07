@@ -182,7 +182,7 @@ For each entity that has a registered resolver function (or source file), the hy
 The `RegexAnalysisStrategy` inspects the source text for:
 
 - **Result edges**: Patterns matching `ctx.child('fieldName').results()` or `ctx.parent('path').results()`. These declare data flow dependencies between resolvers.
-- **Prune edges**: Patterns matching `const { attrA, attrB } = ctx.child('fieldName').params()` or the parent variant. The destructured attribute names become the `prune_params` that must all be present in the query for the adjacent node to be pruned.
+- **Prune edges**: Patterns matching `const { attrA, attrB } = ctx.child('fieldName').params()`. The destructured attribute names become the `prune_params` that must all be present in the query for the adjacent node to be pruned. (Note: Parent-directed pruning using `ctx.parent(...).params()` was originally planned, but has been omitted in this version. Implementing parent-directed pruning requires further research to ensure robust data stitching and avoid developer-side overhead).
 
 The discovered edges are pushed into the schema node's `result` and `prune` edge arrays. The planner consumes these arrays at query time.
 

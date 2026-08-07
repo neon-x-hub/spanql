@@ -123,17 +123,6 @@ export async function hydrateSchemaGraph(options: HydratorOptions): Promise<Sche
             bound_attrs: [resolved.fieldName],
             prune_params: parsed.pruneParams,
           });
-        } else if (parsed.direction === 'parent') {
-          const resolved = resolveParentEdge(entityName, parsed.rawArg, graph);
-          validatePruneParams(resolved.parentEntity, parsed.pruneParams, graph);
-          const targetNode = graph.get(resolved.parentEntity)!;
-          // Add prune edge: stored on provider (parentEntity), pointing to consumer (entityName)
-          targetNode.edges.prune.push({
-            to: entityName,
-            type: 'parent',
-            bound_attrs: [resolved.fieldName],
-            prune_params: parsed.pruneParams,
-          });
         }
       }
     }),

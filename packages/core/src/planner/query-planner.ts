@@ -74,25 +74,6 @@ export class QueryPlanner {
           }
         }
       }
-
-      // 2. Check if child prunes parent (edge type: 'parent')
-      // Note: Stored on the parent definition, pointing back to the child.
-      const parentNodeDef = this.schemaGraph.get(parentType);
-      if (parentNodeDef?.edges?.prune) {
-        const pruneEdge = parentNodeDef.edges.prune.find(
-          (e) => e.to === childType && e.type === 'parent'
-        );
-        if (pruneEdge) {
-          const activeParentFilters = edge.parent.params
-            .filter((p) => p.value.set)
-            .map((p) => p.attr);
-
-          if (activeParentFilters.every((attr) => pruneEdge.prune_params.includes(attr))) {
-            edge.parent.status = 'PRUNED';
-            edge.parent.pruned_by = edge.child;
-          }
-        }
-      }
     }
 
     // Helper function to resolve active execution node (recursive parent pruning traversal)

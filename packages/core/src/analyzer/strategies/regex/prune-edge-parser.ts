@@ -1,7 +1,7 @@
 import type { ParsedPruneEdge } from '../../types.js';
 
 const PRUNE_EDGE_REGEX =
-  /(?:const|let|var)\s*\{\s*([^}]+?)\s*\}\s*=\s*ctx\.(parent|child)\s*\(\s*['"`]([^'"`]+)['"`]\s*\)\s*\.\s*params\s*\(\s*\)\s*;?/g;
+  /(?:const|let|var)\s*\{\s*([^}]+?)\s*\}\s*=\s*ctx\.child\s*\(\s*['"`]([^'"`]+)['"`]\s*\)\s*\.\s*params\s*\(\s*\)\s*;?/g;
 
 function parseDestructuredAttributes(rawBody: string): string[] {
   return rawBody
@@ -21,8 +21,8 @@ export function parsePruneEdges(sourceText: string): ParsedPruneEdge[] {
 
   while ((match = PRUNE_EDGE_REGEX.exec(sourceText)) !== null) {
     const rawBody = match[1];
-    const direction = match[2] as 'parent' | 'child';
-    const rawArg = match[3].trim();
+    const direction = 'child';
+    const rawArg = match[2].trim();
 
     if (rawArg.length === 0) continue;
 

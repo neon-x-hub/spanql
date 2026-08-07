@@ -53,9 +53,10 @@ const book = async (ctx) => {
 
 The planner reads these edges and uses them to orient the execution DAG. The node that `provides` results runs first; the node that `consumes` them runs after.
 
-### Prune Edges
+Patterns that match `const { attrA, attrB } = ctx.child('fieldName').params()` declare a **prune edge**: a short-circuit boundary. The destructured attribute names become `prune_params`. If all of those attributes are present as active filter predicates in the child's query node, the planner marks the child as `PRUNED` and the parent takes full responsibility for fetching the child's data.
 
-Patterns that match `const { attrA, attrB } = ctx.child('fieldName').params()` or the parent variant declare a **prune edge**: a short-circuit boundary. The destructured attribute names become `prune_params`. If all of those attributes are present as active filter predicates in the child's query node, the planner marks the child as `PRUNED` and the parent takes full responsibility for fetching the child's data.
+> [!NOTE]
+> While parent-directed pruning (where a child resolver prunes its parent resolver using `ctx.parent(...).params()`) was originally planned, it has been disabled in the query planner. Implementing bottom-up parent-directed pruning introduces execution complexity and data-structure requirements that require further research to make robustly usable without developer overhead.
 
 ```javascript
 const author = async (ctx) => {

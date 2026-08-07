@@ -527,6 +527,18 @@ path configuration.  Because the mock is passed to the real resolver
 function, this approach is completely decoupled from coding style
 and works regardless of how calls are abstracted.
 
+\paragraph{Exclusion of parent-directed pruning.}
+The framework is currently restricted to child-directed pruning, where
+a parent resolver inlines and nests its child's records.  Although
+parent-directed pruning (where a child resolver prunes its parent via
+\texttt{ctx.parent().params()}) was originally planned, it is omitted
+in our current prototype.  Implementing parent-directed pruning bottom-up
+shifts the query correctness burden to the developer, requiring custom
+resolvers to manually set parent results via \texttt{setResults()} and
+introducing structural fragility.  Future work will explore robust,
+declarative metadata mechanisms or multi-set output bindings to support
+parent-directed pruning safely.
+
 \paragraph{Attribute independence assumption.}
 Equation~\eqref{eq:independence} computes combined selectivity as a
 product of individual attribute selectivities, which is exact only

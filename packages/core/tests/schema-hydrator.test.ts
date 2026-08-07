@@ -152,14 +152,8 @@ describe('hydrateSchemaGraph – happy path', () => {
       bound_attrs: ['best_selling'],
     });
 
-    // Author node – prune edge to book (since book resolver called ctx.parent("author.best_selling").params())
-    expect(authorNode.edges.prune).toHaveLength(1);
-    expect(authorNode.edges.prune[0]).toEqual({
-      to: 'book',
-      type: 'parent',
-      bound_attrs: ['best_selling'],
-      prune_params: expect.arrayContaining(['author_id']),
-    });
+    // Author node – prune edge to book (ignored)
+    expect(authorNode.edges.prune).toHaveLength(0);
   });
 });
 
@@ -496,12 +490,7 @@ describe('hydrateSchemaGraph – concurrent multi-entity hydration', () => {
       type: 'parent',
       bound_attrs: ['best_selling'],
     });
-    expect(authorNode.edges.prune[0]).toEqual({
-      to: 'book',
-      type: 'parent',
-      bound_attrs: ['best_selling'],
-      prune_params: expect.arrayContaining(['author_id', 'name']),
-    });
+    expect(authorNode.edges.prune).toHaveLength(0);
 
     // dataEdges preserved from ql-lib skeleton (non-destructive)
     expect(bookNode.edges.data.length).toBeGreaterThan(0);

@@ -93,23 +93,11 @@ describe('Result edge extraction', () => {
 // ---------------------------------------------------------------------------
 
 describe('Prune edge extraction', () => {
-  describe('Type A – parent context params', () => {
-    it('extracts a single destructuring from ctx.parent("name").params()', () => {
+  describe('Type A – parent context params (ignored)', () => {
+    it('ignores destructuring from ctx.parent("name").params()', () => {
       const src = `const { title, isbn } = ctx.parent("book").params();`;
       const { pruneEdges } = parseResolver(src);
-      expect(pruneEdges).toHaveLength(1);
-      expect(pruneEdges[0]).toMatchObject({
-        rawArg: 'book',
-        pruneParams: expect.arrayContaining(['title', 'isbn']),
-        direction: 'parent',
-      });
-    });
-
-    it('extracts a single-attribute destructuring from a parent', () => {
-      const src = `const { author_id } = ctx.parent("author").params();`;
-      const { pruneEdges } = parseResolver(src);
-      expect(pruneEdges).toHaveLength(1);
-      expect(pruneEdges[0].pruneParams).toEqual(['author_id']);
+      expect(pruneEdges).toHaveLength(0);
     });
   });
 
@@ -164,7 +152,7 @@ describe('Whitespace and quote resilience', () => {
   });
 
   it('handles single-quote delimiters in params() calls', () => {
-    const src = `const { price } = ctx.parent('product').params();`;
+    const src = `const { price } = ctx.child('product').params();`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges[0].rawArg).toBe('product');
   });
@@ -176,13 +164,13 @@ describe('Whitespace and quote resilience', () => {
   });
 
   it('handles extra whitespace inside the destructure braces', () => {
-    const src = `const {   attr1 ,   attr2   } = ctx.parent("book").params();`;
+    const src = `const {   attr1 ,   attr2   } = ctx.child("book").params();`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges[0].pruneParams).toEqual(expect.arrayContaining(['attr1', 'attr2']));
   });
 
   it('handles no spaces around the destructuring equals sign', () => {
-    const src = `const{title}=ctx.parent("book").params();`;
+    const src = `const{title}=ctx.child("book").params();`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges).toHaveLength(1);
     expect(pruneEdges[0].pruneParams).toContain('title');
@@ -196,7 +184,7 @@ describe('Whitespace and quote resilience', () => {
   });
 
   it('handles optional trailing semicolon absence', () => {
-    const src = `const { name } = ctx.parent("author").params()`;
+    const src = `const { name } = ctx.child("author").params()`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges).toHaveLength(1);
   });
@@ -208,7 +196,7 @@ describe('Whitespace and quote resilience', () => {
 
 describe('Multi-variable destructuring layouts', () => {
   it('parses three attributes correctly', () => {
-    const src = `const { a, b, c } = ctx.parent("entity").params();`;
+    const src = `const { a, b, c } = ctx.child("entity").params();`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges[0].pruneParams).toEqual(expect.arrayContaining(['a', 'b', 'c']));
     expect(pruneEdges[0].pruneParams).toHaveLength(3);
@@ -216,7 +204,7 @@ describe('Multi-variable destructuring layouts', () => {
 
   it('handles a trailing comma inside the destructure body', () => {
     // Collapsed multi-line: `{ a, b, }` – trailing comma is legal JS
-    const src = `const { a, b, } = ctx.parent("entity").params();`;
+    const src = `const { a, b, } = ctx.child("entity").params();`;
     const { pruneEdges } = parseResolver(src);
     // Trailing comma should NOT produce an empty extra attribute
     expect(pruneEdges[0].pruneParams).toEqual(expect.arrayContaining(['a', 'b']));
@@ -224,9 +212,9 @@ describe('Multi-variable destructuring layouts', () => {
   });
 
   it('handles aliased destructuring (original: alias) – captures original name', () => {
-    // e.g. const { author_id: id } = ctx.parent("author").params();
+    // e.g. const { author_id: id } = ctx.child("author").params();
     // The schema field is "author_id", not the local alias "id".
-    const src = `const { author_id: id, name: fullName } = ctx.parent("author").params();`;
+    const src = `const { author_id: id, name: fullName } = ctx.child("author").params();`;
     const { pruneEdges } = parseResolver(src);
     expect(pruneEdges[0].pruneParams).toEqual(expect.arrayContaining(['author_id', 'name']));
     expect(pruneEdges[0].pruneParams).not.toContain('id');
@@ -269,7 +257,7 @@ describe('Multiple occurrences', () => {
 
   it('handles multiple prune edges from different entities', () => {
     const src = `
-      const { price, stock } = ctx.parent("product").params();
+      const { price, stock } = ctx.child("product").params();
       const { region } = ctx.child("warehouse").params();
     `;
     const { pruneEdges } = parseResolver(src);
@@ -366,10 +354,10 @@ describe('Mixed result and prune edges in one resolver', () => {
       async function resolveOrderItem(ctx) {
         // Fetch upstream context
         const orderRows = ctx.parent("order").results();
-        const { user_id, region } = ctx.parent("order").params();
 
         // Downstream child satisfaction check
         const skuRows = ctx.child("sku").results();
+        const { user_id, region } = ctx.child("sku").params();
 
         return db.query(\`
           SELECT * FROM order_items
@@ -385,11 +373,11 @@ describe('Mixed result and prune edges in one resolver', () => {
     expect(resultTo(resultEdges, 'order')[0].direction).toBe('parent');
     expect(resultTo(resultEdges, 'sku')[0].direction).toBe('child');
 
-    // One prune edge: parent "order" with two attrs
+    // One prune edge: child "sku" with two attrs
     expect(pruneEdges).toHaveLength(1);
-    expect(pruneEdges[0].rawArg).toBe('order');
+    expect(pruneEdges[0].rawArg).toBe('sku');
     expect(pruneEdges[0].pruneParams).toEqual(expect.arrayContaining(['user_id', 'region']));
-    expect(pruneEdges[0].direction).toBe('parent');
+    expect(pruneEdges[0].direction).toBe('child');
   });
 
   it('handles a resolver with no edges (isolated node)', () => {
@@ -419,9 +407,9 @@ describe('Direction field correctness', () => {
     expect(parseResolver(src).resultEdges[0].direction).toBe('child');
   });
 
-  it('prune edge from ctx.parent() has direction === "parent"', () => {
+  it('prune edge from ctx.parent() is ignored', () => {
     const src = `const { title } = ctx.parent("book").params();`;
-    expect(parseResolver(src).pruneEdges[0].direction).toBe('parent');
+    expect(parseResolver(src).pruneEdges).toHaveLength(0);
   });
 
   it('prune edge from ctx.child() has direction === "child"', () => {
@@ -458,14 +446,14 @@ describe('Realistic large source file simulation', () => {
 
       // ── resolveBook ────────────────────────────────────────────────────
       export async function resolveBook(ctx) {
-        const { genre } = ctx.parent("catalog").params();
+        const { genre } = ctx.child("catalog").params();
         return db.query('SELECT * FROM books WHERE genre = ?', [genre]);
       }
 
       // ── resolveAuthor ──────────────────────────────────────────────────
       export async function resolveAuthor(ctx) {
         const bookRows = ctx.parent('book').results();
-        const { author_id: id } = ctx.parent('book').params();
+        const { author_id: id } = ctx.child('book').params();
         return db.query('SELECT * FROM authors WHERE id IN (?)', [bookRows.map(r => r.author_id)]);
       }
 
@@ -487,7 +475,7 @@ describe('Realistic large source file simulation', () => {
     expect(parentBook.length).toBeGreaterThanOrEqual(1);
     expect(childComment.length).toBe(1);
 
-    // Prune edges: parent("catalog"), parent("book"), child("comment")
+    // Prune edges: child("catalog"), child("book"), child("comment")
     expect(pruneTo(pruneEdges, 'catalog')[0].pruneParams).toContain('genre');
     expect(pruneTo(pruneEdges, 'book')[0].pruneParams).toContain('author_id');
     expect(pruneTo(pruneEdges, 'comment')[0].pruneParams).toEqual(
