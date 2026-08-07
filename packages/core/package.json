@@ -30,6 +30,11 @@
   ],
   "author": "",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/neon-x-hub/spanql.git",
+    "directory": "packages/core"
+  },
   "dependencies": {
     "@spanql/ql-lib": "*",
     "cel-js": "^0.8.2",
