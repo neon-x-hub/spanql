@@ -1,6 +1,6 @@
 {
   "name": "@spanql/client",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,7 +9,7 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@spanql/ql-lib": "^0.0.1"
+    "@spanql/ql-lib": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
