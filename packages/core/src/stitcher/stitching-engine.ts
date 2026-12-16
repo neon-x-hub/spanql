@@ -1,4 +1,4 @@
-import type { QueryNode, SchemaGraph } from '@spanql/ql-lib';
+import type { QueryNode, SchemaGraph, SchemaNode } from '@spanql/ql-lib';
 import { applyModifiers } from '../resolver/modifier-applier.js';
 
 /**
@@ -81,8 +81,7 @@ export class StitchingEngine {
     const parentNodeDef = this.schemaGraph.get(parent.type);
     if (!parentNodeDef) return;
 
-    const attrDef = parentNodeDef.attributes.find((a) => a.attr_name === fieldName);
-    const isList = attrDef ? (attrDef.type.startsWith('[') && attrDef.type.endsWith(']')) : false;
+    const isList = this.isListRelation(parentNodeDef, fieldName);
 
     const childNodeDef = this.schemaGraph.get(child.type);
     if (!childNodeDef) return;
@@ -158,8 +157,7 @@ export class StitchingEngine {
     const parentNodeDef = this.schemaGraph.get(parent.type);
     if (!parentNodeDef) return;
 
-    const attrDef = parentNodeDef.attributes.find((a) => a.attr_name === fieldName);
-    const isList = attrDef ? (attrDef.type.startsWith('[') && attrDef.type.endsWith(']')) : false;
+    const isList = this.isListRelation(parentNodeDef, fieldName);
 
     for (const parentRecord of parentRecords) {
       if (!parentRecord) continue;
@@ -173,6 +171,24 @@ export class StitchingEngine {
         }
       }
     }
+  }
+
+  /**
+   * Determines whether a relationship field on a parent SchemaNode is a list (HAS_MANY).
+   * Checks compiled `edges.data` bindings first (produced by `parseSchemaConfig`),
+   * falling back to `attributes` type notation (`[entity]`) for manually constructed graphs.
+   */
+  private isListRelation(parentNodeDef: SchemaNode, fieldName: string): boolean {
+    if (parentNodeDef.edges?.data) {
+      for (const edge of parentNodeDef.edges.data) {
+        const bound = edge.bound.find((b) => b.attr === fieldName);
+        if (bound) {
+          return bound.type === 'HAS_MANY';
+        }
+      }
+    }
+    const attrDef = parentNodeDef.attributes.find((a) => a.attr_name === fieldName);
+    return attrDef ? attrDef.type.startsWith('[') && attrDef.type.endsWith(']') : false;
   }
 
   /**
