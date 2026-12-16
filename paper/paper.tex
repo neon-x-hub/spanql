@@ -42,11 +42,17 @@ cardinalities using five statistical models and orients execution edges
 to minimize critical-path latency.  We measure total framework overhead
 (encoding, decoding, DAG planning, and result stitching, excluding
 database I/O) at 1--4\,ms for query graphs of depth 3--5 on our
-TypeScript prototype.  Theoretical analysis shows that CBO-driven
-pruning reduces effective critical-path latency by a factor of $(1-p)$
-relative to naive parallel execution, where $p$ is the pruning
-fraction.  We report current limitations and concrete future-work
-directions.
+TypeScript prototype, and evaluate the full engine against Vanilla
+GraphQL and GraphQL+DataLoader on a 5-entity SQLite benchmark up to
+85.9k rows.  Across a 10-query synthetic workload, SpanQL's greedy CBO
+reduces mean latency by $3.85\times$ over Vanilla GraphQL and
+$1.65\times$ over DataLoader (up to $57.5\times$ on selective child
+queries), cuts SQL queries from 21,113 to 33, and shrinks request wire
+payloads by $6.2\times$.  At the same time, per-query DB~I/O profiling
+reveals cases where unconditional greedy pruning ($1.99\times$--$3.32\times$
+1:N join overfetch) and greedy result-edge serialization leave
+headroom on the table, motivating history-driven, schema-agnostic,
+non-greedy learned planners as a primary future direction.
 \end{abstract}
 
 % ============================================================
@@ -112,10 +118,12 @@ This paper makes the following contributions:
     dominated resolvers.  We present the closed-form equations for each
     model, including a numerically stable error-function approach for
     continuous distributions.
-  \item \textbf{Prototype and analysis} (Section~\ref{sec:analysis}).
-    We implement SpanQL in TypeScript, measure 1--4\,ms total
-    framework overhead at depths 3--5, and derive theoretical latency
-    and wire-size bounds.
+  \item \textbf{Prototype, empirical benchmark, and analysis}
+    (Section~\ref{sec:analysis}).  We implement SpanQL in TypeScript,
+    measure 1--4\,ms planning overhead at depths 3--5, derive
+    theoretical latency and wire-size bounds, and benchmark SpanQL
+    across four linking/pruning regimes against Vanilla GraphQL and
+    DataLoader on a 5-entity SQLite workload.
 \end{enumerate}
 
 % ============================================================
@@ -154,11 +162,27 @@ the framework enforces this automatically at query time.
 Merging a child's data retrieval into the parent can increase the
 data volume the parent fetches from its backing store---a form of
 server-side overfetching.  SpanQL imposes no hard bound here by
-design.  Developers balance their preferred database access patterns,
-acceptable server-side merging cost, and anticipated query
-distributions.  The final response payload is always exact: the
-selection pruning pass in the stitching engine strips every field not
-explicitly requested by the client.
+design; developers balance database access patterns, merging cost,
+and anticipated query distributions, while the stitching engine's
+selection pruning pass always strips unrequested fields from the final
+JSON response.
+
+Our empirical evaluation (Section~\ref{sec:bench}) quantifies this
+tradeoff directly.  When a pruned child sits behind a 1:1 or highly
+selective relationship (e.g., an author's best-selling book filtered by
+genre and sales), SQL \texttt{JOIN} pruning eliminates the child
+resolver altogether, cutting DB bytes read to
+\textbf{0.002$\times$--0.044$\times$} of DataLoader while accelerating
+execution by \textbf{7.3$\times$--57.5$\times$}.  Conversely, when a
+pruned child spans an unselective 1:N (\texttt{HAS\_MANY}) edge (such
+as books joining all reviews, or readers joining all reviews),
+denormalized SQL joins repeat parent columns across every child row:
+greedy pruning reads \textbf{1.99$\times$--3.32$\times$} more DB bytes
+than batched DataLoader lookups ($4.9$\,MB vs.\ $3.5$\,MB across our
+large workload) for little or no latency gain.  Capturing this tradeoff
+dynamically---rather than pruning unconditionally---is a central
+motivation for non-greedy learned planners
+(Section~\ref{sec:limitations}).
 
 \begin{figure*}[t]
   \centering
@@ -512,6 +536,149 @@ sub-linear in $F$, enabling URL-based HTTP caching for GET requests
 and making SpanQL increasingly compact relative to GraphQL as
 queries grow wider.
 
+\subsection{Empirical Benchmark Evaluation}
+\label{sec:bench}
+
+To validate SpanQL end-to-end against real relational storage, we
+implemented a reproducible benchmark suite on an instrumented in-memory
+SQLite (\texttt{node:sqlite}) backend over a 5-entity publishing schema
+(\texttt{publisher} $\leftrightarrow$ \texttt{author} $\leftrightarrow$
+\texttt{book} $\leftrightarrow$ \texttt{review} $\leftrightarrow$
+\texttt{reader}) across three dataset scales: \emph{Small} (3.8k total
+rows), \emph{Medium} (28.7k rows), and \emph{Large} (85.9k rows:
+400~publishers, 3,000~authors, 15,000~books, 60,000~reviews, and
+7,500~readers).  We evaluate a 10-query synthetic workload (\texttt{Q1}--\texttt{Q10},
+depths 2--4) spanning selective root traversals, selective child filters,
+unprunable predicates (\texttt{Q7}), histogram range predicates with
+\texttt{\_limit} (\texttt{Q8}), wide projections (\texttt{Q9}), and
+multi-branch queries (\texttt{Q10}).
+
+We compare \textbf{Vanilla GraphQL} (nested per-row SQL resolvers) and
+\textbf{GraphQL + DataLoader} (per-request batched \texttt{IN (...)}
+loaders) against four SpanQL linking/pruning profiles---combining
+\emph{Heavy} (bidirectional) vs.\ \emph{Light} (sparse unidirectional)
+result edges with \emph{Heavy} vs.\ \emph{Light} prune rules---each run
+both \emph{with} SQLite-derived SFM statistics (\texttt{Stats}) and
+\emph{without} statistics (\texttt{NoStats}).  We measure wall-clock
+latency under both raw in-process execution (0\,ms RTT) and simulated
+async database round-trips (2\,ms RTT per query), alongside exact SQL
+query counts, database bytes read, rows returned, and request wire bytes.
+
+\begin{table*}[t]
+  \centering
+  \caption{End-to-end 10-query workload totals on the \emph{Large} dataset
+    (85.9k rows).  \texttt{S}~=~with SFM statistics; \texttt{NS}~=~no
+    statistics.  Vanilla GraphQL is omitted at 2\,ms RTT because 21,113
+    sequential N$+$1 queries stall timer-simulated runs.}
+  \label{tab:bench_large}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{@{}l rrrrrrrr@{}}
+    \toprule
+    System & 0\,ms Mean & 0\,ms P95 & 2\,ms Mean & SQL & DB Read & Rows & Avg Wire & Pruned \\
+           & (ms)       & (ms)      & (ms)       & Queries & (MB) & Returned & (bytes) & Nodes \\
+    \midrule
+    GraphQL (Vanilla)                   & 1018.70 & 1226.35 & ---     & 21,113 & 2.82 &  32,204 & 250 & --- \\
+    GraphQL + DataLoader                &  437.60 &  501.32 & 1059.34 &     58 & 3.54 &  40,167 & 250 & --- \\
+    \midrule
+    SpanQL HeavyRes+HeavyPrune (S)      & \textbf{264.82} & \textbf{322.53} & 646.73 & \textbf{33} & 4.85 & 42,420 & \textbf{40} & 17/34 \\
+    SpanQL HeavyRes+HeavyPrune (NS)     &  300.51 &  354.57 &  655.28 &     33 & 4.90 &  42,878 & \textbf{40} & 17/34 \\
+    SpanQL HeavyRes+LightPrune (S)      &  338.55 &  388.84 &  689.62 &     39 & \textbf{4.36} & 46,795 & \textbf{40} & 5/34 \\
+    SpanQL LightRes+HeavyPrune (S)      &  330.64 &  396.10 & \textbf{594.40} & \textbf{33} & 4.90 & 42,878 & \textbf{40} & 17/34 \\
+    SpanQL LightRes+LightPrune (S)      & 1716.10 & 1918.65 & 1562.16 &     36 & 27.87 & 359,476 & \textbf{40} & 5/34 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_bench_scaling.pdf}
+  \caption{Workload latency scaling from \emph{Small} (3.8k rows) to
+    \emph{Large} (85.9k rows) under (a)~in-process SQLite (0\,ms RTT)
+    and (b)~networked DB simulation (2\,ms RTT).  SpanQL
+    \texttt{HeavyRes+HeavyPrune (Stats)} achieves a $3.85\times$ speedup
+    over Vanilla GraphQL and $1.65\times$ over DataLoader at 0\,ms RTT,
+    while \texttt{LightRes+HeavyPrune} edges ahead at 2\,ms RTT due to
+    reduced result-edge serialization.}
+  \label{fig:bench_scaling}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig_bench_dbio_pareto.pdf}
+  \caption{(a)~Total DB bytes read and SQL queries issued on \emph{Large};
+    (b)~latency vs.\ DB~I/O Pareto tradeoff.  Missing result edges
+    (\texttt{LightRes+LightPrune}) cause unlinked full-table scans
+    (27.9\,MB), while greedy 1:N join pruning sits slightly right of
+    DataLoader in DB bytes read (4.9\,MB vs.\ 3.5\,MB), defining a
+    clear target zone for non-greedy planners.}
+  \label{fig:bench_dbio}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_bench_per_query.pdf}
+  \caption{Per-query latency speedup (top) and DB~I/O ratio (bottom) of
+    SpanQL \texttt{HeavyRes+HeavyPrune (Stats)} relative to DataLoader
+    on \emph{Large}.  Selective child queries (\texttt{Q3}, \texttt{Q4},
+    \texttt{Q7}) achieve $7.3\times$--$57.5\times$ speedups and cut
+    DB~I/O to $0.002\times$--$0.044\times$, whereas unselective 1:N
+    joins (\texttt{Q5}, \texttt{Q6}, \texttt{Q10}) amplify DB~I/O by
+    $1.99\times$--$3.32\times$.}
+  \label{fig:bench_per_query}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_bench_overhead_wire.pdf}
+  \caption{(a)~SpanQL planning, decoding, and stitching overhead vs.\ DB
+    execution across dataset scales (0\,ms RTT); (b)~empirical request
+    wire size across \texttt{Q1}--\texttt{Q10}, averaging 40\,bytes for
+    SpanQL GET URLs vs.\ 250\,bytes for GraphQL POST JSON
+    ($6.2\times$ reduction).}
+  \label{fig:bench_overhead_wire}
+\end{figure*}
+
+Table~\ref{tab:bench_large} and Figures~\ref{fig:bench_scaling}--\ref{fig:bench_overhead_wire}
+highlight four empirical findings:
+\begin{enumerate}
+  \item \textbf{N$+$1 elimination and end-to-end speedups.}  On
+    \emph{Large} at 0\,ms RTT, \texttt{HeavyRes+HeavyPrune (Stats)}
+    completes the 10-query workload in 264.82\,ms vs.\ 1018.70\,ms for
+    Vanilla GraphQL ($3.85\times$ faster) and 437.60\,ms for
+    DataLoader ($1.65\times$ faster), reducing total SQL statements from
+    21,113 (Vanilla) and 58 (DataLoader) to 33.  On selective child
+    queries such as \texttt{Q3} (\texttt{genre="rare"} and
+    \texttt{sales>1M}) and \texttt{Q7} (unprunable book title filter),
+    pruning and CBO edge inversion yield $57.5\times$ and $7.3\times$
+    speedups over DataLoader while cutting DB~I/O to $0.028\times$ and
+    $0.002\times$ (Figure~\ref{fig:bench_per_query}).
+  \item \textbf{Impact of result-edge linking.}  Omitting both result
+    edges and pruning (\texttt{LightRes+LightPrune}) forces resolvers to
+    execute as independent entrypoints without parent key constraints,
+    scanning 359,476 rows (27.87\,MB) vs.\ 42,420 rows (4.85\,MB) with
+    full linking---a $5.7\times$ DB~I/O penalty and $6.5\times$ latency
+    slowdown (Figure~\ref{fig:bench_dbio}).
+  \item \textbf{Empirical wire and gateway overhead.}  Across
+    \texttt{Q1}--\texttt{Q10}, SpanQL encodes queries in an average of
+    40\,bytes vs.\ 250\,bytes for GraphQL POST payloads ($6.2\times$
+    smaller; Figure~\ref{fig:bench_overhead_wire}b).  Combined decoding,
+    planning, and stitching time averages 0.68\,ms/query on
+    \emph{Small} and 3.86\,ms/query on \emph{Large} (stitching 42.4k
+    rows), representing 14.6\% of 0\,ms SQLite time and $\approx$6.0\%
+    at 2\,ms DB RTT (Figure~\ref{fig:bench_overhead_wire}a).
+  \item \textbf{Greedy planner bottlenecks.}  Two limitations of the
+    current greedy rules emerge directly in the measurements.  First,
+    under 2\,ms DB RTT, \texttt{LightRes+HeavyPrune} (594.40\,ms with
+    stats; 583.42\,ms without) outperforms
+    \texttt{HeavyRes+HeavyPrune} (646.73\,ms) because greedy result-edge
+    chaining serializes unpruned hops that could otherwise run in
+    parallel.  Second, unconditional 1:N join pruning on \texttt{Q5},
+    \texttt{Q6}, and \texttt{Q10} inflates DB bytes read by
+    $1.99\times$--$3.32\times$ relative to DataLoader
+    (Figure~\ref{fig:bench_per_query}).
+\end{enumerate}
+
 % ============================================================
 \section{Limitations and Future Work}
 \label{sec:limitations}
@@ -578,6 +745,47 @@ model parameters synchronized with the live data distribution
 requires an external collection and refresh pipeline.  SpanQL
 provides a \texttt{ScriptRefreshStrategy} hook but no built-in
 statistics-collection mechanism.
+
+\paragraph{Greedy planning and toward history-driven, schema-agnostic learned planners.}
+Our benchmark results (Section~\ref{sec:bench}) expose two structural
+limitations of SpanQL's current greedy planner: (i)~unconditional
+\emph{greedy pruning} executes SQL joins even on unselective 1:N
+relationships where denormalized parent rows inflate DB~I/O by up to
+$3.32\times$ (\texttt{Q6}), and (ii)~\emph{greedy local edge
+orientation} evaluates $C_{\mathrm{child}} < C_{\mathrm{parent}}$
+pairwise without optimizing global critical-path latency
+$T_{\mathrm{crit}}$ or accounting for heterogeneous resolver latency
+(e.g., an in-memory cache vs.\ a remote microservice).  Because
+SpanQL's execution engine already captures per-node
+\texttt{NodeRuntimeTelemetry} (\texttt{queued\_at\_ms},
+\texttt{executed\_at\_ms}, \texttt{settled\_at\_ms},
+\texttt{records\_count}, and \texttt{inbound\_filter\_keys\_count}) on
+every request, a compelling next step is a \textbf{non-greedy,
+history-driven, schema-agnostic DAG optimizer} built around two
+decoupled components:
+\begin{enumerate}
+  \item \emph{Online telemetry profiling for drift resilience.}
+    Lightweight sliding-window or exponentially weighted moving average
+    (EWMA) sketches consume live \texttt{NodeRuntimeTelemetry} to track
+    per-resolver latency curves, empirical fan-outs, and pruning
+    overfetch penalties automatically---eliminating manual
+    \texttt{stats.json} maintenance and adapting seamlessly when query
+    flows or backend latencies shift.
+  \item \emph{Schema-agnostic learned cost/policy model with global DAG
+    search.}  Rather than encoding brittle entity names or GNS bitmask
+    indices (which break under schema evolution and workload drift), a
+    compact pre-trained graph model operates purely on
+    \emph{schema-agnostic structural and normalized telemetry features}
+    (node depth, degree, filter operator types, bidirectional/prunable
+    flags, recent latency quantiles, and fan-out estimates).  Paired
+    with exact dynamic programming or bounded beam search over the
+    small query tree (typically 3--20 nodes) within a sub-millisecond
+    gateway inference budget, a single model trained once across diverse
+    workflows can jointly choose edge orientations and selective pruning
+    decisions to reach the lower-left non-greedy target zone in
+    Figure~\ref{fig:bench_dbio}b on unseen schemas without per-workflow
+    retraining.
+\end{enumerate}
 
 % ============================================================
 \section{Related Work}
@@ -668,10 +876,15 @@ continuous distributions---and prunes dominated resolver invocations,
 yielding a theoretical latency reduction proportional to the pruning
 fraction.  Total framework overhead is measured at 1--4\,ms for
 depths 3--5 on our prototype, confirming that planning overhead is
-negligible relative to database I/O.  Open problems include predicate
-pushdown to database adapters, correlation-aware selectivity
-estimation, full AST-based dependency inference, and versioned
-schema evolution.
+negligible relative to database I/O.  On an end-to-end 5-entity SQLite
+benchmark up to 85.9k rows, SpanQL outperforms Vanilla GraphQL by
+$3.85\times$ and GraphQL+DataLoader by $1.65\times$ (up to $57.5\times$
+on selective child filters), cuts SQL queries from 21,113 to 33, and
+shrinks request wire payloads by $6.2\times$.  At the same time, our
+evaluation reveals greedy 1:N join overfetching and serialization
+overhead, motivating history-driven, drift-resilient, schema-agnostic
+non-greedy learned planners alongside predicate pushdown, full
+AST-based dependency inference, and versioned schema evolution.
 
 \bibliographystyle{plain}
 \bibliography{references}
