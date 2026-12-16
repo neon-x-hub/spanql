@@ -1,0 +1,37 @@
+publisher:
+  id: ID
+  name: string
+  country: string
+  tier: string
+  authors: [author]
+
+author:
+  id: ID
+  name: string
+  country: string
+  rating: number
+  publisher: publisher
+  best_selling: book
+
+book:
+  id: ID
+  title: string
+  genre: string
+  sales: number
+  price: number
+  author: author
+  reviews: [review]
+
+review:
+  id: ID
+  rating: number
+  verified: boolean
+  book: book
+  reader: reader
+
+reader:
+  id: ID
+  username: string
+  tier: string
+  country: string
+  reviews: [review]
