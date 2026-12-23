@@ -1,0 +1,311 @@
+datasetSize,dbRttMs,configId,label,queryId,meanTotalMs,p95TotalMs,meanPlanningMs,sqlQueries,dbBytesRead,rowsReturned,wireRequestBytes,prunedNodes,totalNodes,abstainRatePct,cacheHitRatePct
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q1_pub_deep_4,55.883,64.264,0,1594,408023,4619,278,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q2_author_branch_3,16.176,26.517,0,424,85566,998,277,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q3_author_rare_book,84.119,93.084,0,3001,350285,3076,176,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q4_pub_selective_author,21.494,33.292,0,454,38862,506,233,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q5_book_rare_fanout,116.045,121.694,0,4602,618651,7658,262,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q6_reader_vip_deep_4,148.785,156.587,0,6068,876705,8922,250,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q7_author_unprunable_title,13.724,24.091,0,460,52464,460,169,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q8_book_sales_mod_reviews,50.157,57.958,0,1957,255626,3020,206,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q9_pub_wide_projection,14.125,23.846,0,387,78591,728,270,0,0,0,0
+large,0,graphql_vanilla,"GraphQL (Vanilla)",Q10_book_mixed_branches,57.161,70.921,0,2166,194675,2217,377,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q1_pub_deep_4,31.034,45.536,0,6,406420,4619,278,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q2_author_branch_3,6.569,7.601,0,4,83306,970,277,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q3_author_rare_book,45.805,55.119,0,7,660171,6000,176,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q4_pub_selective_author,13.115,16.216,0,3,368383,3453,233,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q5_book_rare_fanout,56.503,58.888,0,10,565012,6999,262,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q6_reader_vip_deep_4,63.211,66.916,0,12,722260,7586,250,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q7_author_unprunable_title,5.411,5.664,0,2,100921,918,169,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q8_book_sales_mod_reviews,25.754,28.904,0,5,444256,5461,206,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q9_pub_wide_projection,5.422,5.633,0,3,78207,728,270,0,0,0,0
+large,0,graphql_dataloader,"GraphQL + DataLoader",Q10_book_mixed_branches,21.493,22.824,0,6,278946,3433,377,0,0,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q1_pub_deep_4,15.699,21.529,3.299,5,461424,4518,29,3,4,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q2_author_branch_3,3.024,3.12,0.249,3,105320,1116,32,2,4,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q3_author_rare_book,0.734,0.787,0.141,1,18283,76,46,1,2,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q4_pub_selective_author,0.669,0.69,0.266,2,16120,106,40,2,3,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q5_book_rare_fanout,26.627,29.817,3.627,7,1126461,8562,37,2,4,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q6_reader_vip_deep_4,56.183,65.908,8.183,3,2395496,20855,24,1,4,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q7_author_unprunable_title,0.909,1.07,0.194,2,204,2,44,0,2,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q8_book_sales_mod_reviews,19.972,24.159,1.372,3,288078,2049,55,2,3,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q9_pub_wide_projection,3.586,3.86,0.986,2,104078,684,25,2,3,0,0
+large,0,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q10_book_mixed_branches,15.991,18.951,2.191,5,570621,4452,69,2,5,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q1_pub_deep_4,13.667,13.882,1.867,5,461424,4518,29,3,4,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q2_author_branch_3,3.423,3.596,0.423,3,105320,1116,32,2,4,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q3_author_rare_book,0.68,0.766,0.399,1,18283,76,46,1,2,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q4_pub_selective_author,0.69,0.77,0.275,2,16120,106,40,2,3,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q5_book_rare_fanout,27.867,31.369,4.067,7,1126461,8562,37,2,4,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q6_reader_vip_deep_4,57.116,60.982,9.116,3,2395496,20855,24,1,4,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q7_author_unprunable_title,1.881,2.003,0.191,2,51548,460,44,0,2,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q8_book_sales_mod_reviews,18.434,19.323,1.634,3,288078,2049,55,2,3,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q9_pub_wide_projection,3.781,7.48,0.612,2,104078,684,25,2,3,0,0
+large,0,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q10_book_mixed_branches,13.684,13.829,1.684,5,570621,4452,69,2,5,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q1_pub_deep_4,15.856,19.058,0.457,5,461424,4518,29,3,4,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q2_author_branch_3,3.919,4.221,0.363,3,105320,1116,32,2,4,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q3_author_rare_book,0.867,1.208,0.152,1,18283,76,46,1,2,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q4_pub_selective_author,0.88,0.928,0.193,2,16120,106,40,2,3,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q5_book_rare_fanout,32.452,36.293,0.414,7,1126461,8562,37,2,4,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q6_reader_vip_deep_4,67.756,72.534,0.337,8,2395501,20855,24,1,4,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q7_author_unprunable_title,3.187,7.095,0.127,2,51548,460,44,0,2,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q8_book_sales_mod_reviews,19.024,20.101,0.238,3,288078,2049,55,2,3,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q9_pub_wide_projection,3.296,3.702,0.181,2,104078,684,25,2,3,0,0
+large,0,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q10_book_mixed_branches,18.155,21.774,0.991,4,429053,3838,69,1,5,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q1_pub_deep_4,15.945,19.82,0.423,5,461424,4518,29,3,4,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q2_author_branch_3,3.891,4.091,0.343,3,105320,1116,32,2,4,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q3_author_rare_book,0.829,0.995,0.073,1,18283,76,46,1,2,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q4_pub_selective_author,0.825,0.879,0.137,2,16120,106,40,2,3,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q5_book_rare_fanout,30.083,34.149,0.335,4,947398,6829,37,1,4,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q6_reader_vip_deep_4,69.276,73.935,0.271,8,2395501,20855,24,1,4,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q7_author_unprunable_title,1.921,2.27,0.078,2,51548,460,44,0,2,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q8_book_sales_mod_reviews,19.229,23.302,0.15,3,288078,2049,55,2,3,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q9_pub_wide_projection,3.112,3.324,0.151,2,104078,684,25,2,3,0,0
+large,0,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q10_book_mixed_branches,17.451,21.071,0.793,5,570621,4452,69,2,5,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q1_pub_deep_4,176.513,192.434,0.456,9,5762167,75093,29,1,4,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q2_author_branch_3,129.811,142.229,0.306,4,4752778,61116,32,1,4,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q3_author_rare_book,0.925,1.238,0.093,1,18283,76,46,1,2,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q4_pub_selective_author,0.909,1.001,0.125,2,16120,106,40,2,3,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q5_book_rare_fanout,234.77,248.914,0.281,3,10194120,63772,37,1,4,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q6_reader_vip_deep_4,184.604,194.64,0.288,4,6660072,78357,24,0,4,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q7_author_unprunable_title,2.036,2.237,0.093,2,51548,460,44,0,2,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q8_book_sales_mod_reviews,19.985,25.514,1.545,3,288078,2049,55,2,3,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q9_pub_wide_projection,15.408,15.735,0.178,2,731784,3044,25,1,3,0,0
+large,0,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q10_book_mixed_branches,16.156,19.337,0.676,5,570621,4452,69,2,5,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q1_pub_deep_4,54.502,57.961,1.365,8,1672415,15093,29,2,4,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q2_author_branch_3,4.115,4.313,0.268,3,105320,1116,32,2,4,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q3_author_rare_book,0.909,1.016,0.069,1,18283,76,46,1,2,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q4_pub_selective_author,3.41,3.718,0.133,2,63316,453,40,1,3,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q5_book_rare_fanout,70.031,198.522,0.282,12,1126466,8562,37,2,4,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q6_reader_vip_deep_4,73.411,79.771,0.226,8,2395501,20855,24,1,4,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q7_author_unprunable_title,3.42,7.735,0.086,2,51548,460,44,0,2,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q8_book_sales_mod_reviews,19.624,20.083,0.128,3,288078,2049,55,2,3,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q9_pub_wide_projection,3.115,3.347,0.131,2,88440,386,25,1,3,0,0
+large,0,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q10_book_mixed_branches,18.264,21.822,0.651,5,570621,4452,69,2,5,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q1_pub_deep_4,18.308,24.143,0.848,5,461424,4518,29,3,4,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q2_author_branch_3,4.209,4.319,0.5,3,105320,1116,32,2,4,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q3_author_rare_book,1.807,5.17,0.155,1,18283,76,46,1,2,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q4_pub_selective_author,1.068,1.208,0.287,2,16120,106,40,2,3,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q5_book_rare_fanout,33.363,36.829,0.511,7,1126461,8562,37,2,4,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q6_reader_vip_deep_4,71.345,76.515,0.473,8,2395501,20855,24,1,4,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q7_author_unprunable_title,2.167,2.392,0.143,2,51548,460,44,0,2,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q8_book_sales_mod_reviews,20.03,24.562,0.29,3,288078,2049,55,2,3,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q9_pub_wide_projection,3.384,3.551,0.272,2,104078,684,25,2,3,0,0
+large,0,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q10_book_mixed_branches,25.973,26.351,1.039,10,570626,4452,69,2,5,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q1_pub_deep_4,16.197,21.366,1.628,5,461424,4518,29,3,4,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q2_author_branch_3,3.873,4.088,0.397,3,105320,1116,32,2,4,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q3_author_rare_book,0.837,0.922,0.116,1,18283,76,46,1,2,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q4_pub_selective_author,0.887,0.917,0.215,2,16120,106,40,2,3,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q5_book_rare_fanout,30.415,36.419,0.412,4,947398,6829,37,1,4,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q6_reader_vip_deep_4,65.184,67.324,0.38,8,2395501,20855,24,1,4,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q7_author_unprunable_title,3.135,7.364,0.123,2,51548,460,44,0,2,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q8_book_sales_mod_reviews,18.064,18.533,0.25,3,288078,2049,55,2,3,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q9_pub_wide_projection,3.008,3.162,0.225,2,104078,684,25,2,3,0,0
+large,0,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q10_book_mixed_branches,23.011,27.522,0.832,10,570626,4452,69,2,5,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q1_pub_deep_4,14.955,15.106,0.487,5,461424,4518,29,3,4,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q2_author_branch_3,4.697,7.574,0.4,3,105320,1116,32,2,4,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q3_author_rare_book,0.866,1.139,0.12,1,18283,76,46,1,2,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q4_pub_selective_author,0.913,1.048,0.226,2,16120,106,40,2,3,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q5_book_rare_fanout,30.435,33.414,0.412,7,1126461,8562,37,2,4,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q6_reader_vip_deep_4,63.407,67.003,0.398,3,2395496,20855,24,1,4,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q7_author_unprunable_title,2.182,2.392,0.138,2,51548,460,44,0,2,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q8_book_sales_mod_reviews,19.746,23.497,0.294,3,288078,2049,55,2,3,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q9_pub_wide_projection,3.281,3.349,0.266,2,104078,684,25,2,3,0,0
+large,0,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q10_book_mixed_branches,20.954,25.279,0.879,4,726178,5678,69,1,5,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q1_pub_deep_4,14.851,15.128,0.474,5,461424,4518,29,3,4,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q2_author_branch_3,5.131,8.019,0.392,3,105320,1116,32,2,4,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q3_author_rare_book,0.825,0.943,0.104,1,18283,76,46,1,2,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q4_pub_selective_author,0.858,0.942,0.212,2,16120,106,40,2,3,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q5_book_rare_fanout,38.574,41.142,0.408,8,1469611,13573,37,1,4,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q6_reader_vip_deep_4,66.603,71.375,0.372,8,2395501,20855,24,1,4,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q7_author_unprunable_title,1.829,2.311,0.136,2,51548,460,44,0,2,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q8_book_sales_mod_reviews,20.151,24.045,0.301,3,288078,2049,55,1,3,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q9_pub_wide_projection,3.257,3.367,0.295,2,104078,684,25,2,3,0,0
+large,0,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q10_book_mixed_branches,19.249,24.723,1.007,4,591714,4764,69,1,5,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q1_pub_deep_4,14.884,15.2,0.499,5,461424,4518,29,3,4,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q2_author_branch_3,4.681,7.699,0.398,3,105320,1116,32,2,4,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q3_author_rare_book,0.833,0.922,0.118,1,18283,76,46,1,2,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q4_pub_selective_author,0.856,0.953,0.213,2,16120,106,40,2,3,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q5_book_rare_fanout,29.902,31.528,0.383,7,1126461,8562,37,2,4,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q6_reader_vip_deep_4,62.106,66.695,0.387,3,2395496,20855,24,1,4,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q7_author_unprunable_title,2.212,2.676,0.128,2,51548,460,44,0,2,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q8_book_sales_mod_reviews,19.716,23.427,0.261,3,288078,2049,55,2,3,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q9_pub_wide_projection,3.144,3.281,0.236,2,104078,684,25,2,3,0,0
+large,0,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q10_book_mixed_branches,15.425,16.205,0.798,5,570621,4452,69,2,5,0,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q1_pub_deep_4,14.59,14.887,0.416,5,461424,4518,29,3,4,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q2_author_branch_3,3.876,4.164,0.325,3,105320,1116,32,2,4,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q3_author_rare_book,0.897,0.957,0.135,1,18283,76,46,1,2,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q4_pub_selective_author,0.835,0.875,0.188,2,16120,106,40,2,3,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q5_book_rare_fanout,30.959,33.698,0.329,7,1126461,8562,37,2,4,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q6_reader_vip_deep_4,61.419,64.132,0.314,3,2395496,20855,24,1,4,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q7_author_unprunable_title,1.049,1.479,0.146,2,204,2,44,0,2,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q8_book_sales_mod_reviews,18.597,18.749,0.244,3,288078,2049,55,2,3,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q9_pub_wide_projection,3.29,3.491,0.233,2,104078,684,25,2,3,100,0
+large,0,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q10_book_mixed_branches,16.154,19.107,0.403,5,570621,4452,69,2,5,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q1_pub_deep_4,14.962,15.087,0.311,5,461424,4518,29,3,4,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q2_author_branch_3,4.716,7.742,0.293,3,105320,1116,32,2,4,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q3_author_rare_book,1.054,1.134,0.187,1,18283,76,46,1,2,0,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q4_pub_selective_author,0.868,0.906,0.196,2,16120,106,40,2,3,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q5_book_rare_fanout,30.222,31.204,0.294,7,1126461,8562,37,2,4,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q6_reader_vip_deep_4,59.971,63.571,0.308,3,2395496,20855,24,1,4,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q7_author_unprunable_title,1.039,1.258,0.171,2,204,2,44,0,2,40,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q8_book_sales_mod_reviews,18.485,18.629,0.312,3,288078,2049,55,2,3,0,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q9_pub_wide_projection,3.29,3.387,0.223,2,104078,684,25,2,3,100,0
+large,0,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q10_book_mixed_branches,16.476,25.072,0.353,5,570621,4452,69,2,5,100,0
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q1_pub_deep_4,14.64,17.997,0.167,5,461424,4518,29,3,4,0,80
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q2_author_branch_3,3.774,4.433,0.146,3,105320,1116,32,2,4,0,80
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q3_author_rare_book,0.774,0.943,0.056,1,18283,76,46,1,2,0,80
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q4_pub_selective_author,0.752,0.92,0.12,2,16120,106,40,2,3,0,60
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q5_book_rare_fanout,29.072,32.405,0.304,4,947398,6829,37,1,4,0,40
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q6_reader_vip_deep_4,69.201,73.735,0.454,8,2395501,20855,24,1,4,0,0
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q7_author_unprunable_title,2.149,2.572,0.105,2,51548,460,44,0,2,0,40
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q8_book_sales_mod_reviews,19.861,24.518,0.089,3,288078,2049,55,2,3,0,80
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q9_pub_wide_projection,3.16,3.425,0.166,2,104078,684,25,2,3,0,60
+large,0,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q10_book_mixed_branches,26.222,27.997,0.858,10,570626,4452,69,2,5,0,20
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q1_pub_deep_4,55.426,64.996,0,6,406420,4619,278,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q2_author_branch_3,20.549,22.418,0,4,83306,970,277,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q3_author_rare_book,83.276,126.022,0,7,660171,6000,176,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q4_pub_selective_author,33.265,48.101,0,3,368383,3453,233,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q5_book_rare_fanout,89.426,93.215,0,10,565012,6999,262,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q6_reader_vip_deep_4,125.33,132.683,0,12,722260,7586,250,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q7_author_unprunable_title,13.894,13.965,0,2,100921,918,169,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q8_book_sales_mod_reviews,52.778,55.989,0,5,444256,5461,206,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q9_pub_wide_projection,23.351,28.997,0,3,78207,728,270,0,0,0,0
+large,2,graphql_dataloader,"GraphQL + DataLoader",Q10_book_mixed_branches,37.177,41.755,0,6,278946,3433,377,0,0,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q1_pub_deep_4,36.109,41.65,1.709,5,461424,4518,29,3,4,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q2_author_branch_3,19.423,21.074,0.449,3,105320,1116,32,2,4,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q3_author_rare_book,7.739,10.79,0.438,1,18283,76,46,1,2,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q4_pub_selective_author,14.25,15.286,0.45,2,16120,106,40,2,3,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q5_book_rare_fanout,60.75,63.085,4.15,7,1126461,8562,37,2,4,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q6_reader_vip_deep_4,72.494,88.21,8.294,3,2395496,20855,24,1,4,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q7_author_unprunable_title,31.828,32.119,0.142,2,204,2,44,0,2,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q8_book_sales_mod_reviews,40.308,48.287,1.108,3,288078,2049,55,2,3,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q9_pub_wide_projection,16.726,22.726,0.526,2,104078,684,25,2,3,0,0
+large,2,spanql_greedy_sf,"SpanQL Greedy (+SFMP)",Q10_book_mixed_branches,42.319,55.817,2.519,5,570621,4452,69,2,5,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q1_pub_deep_4,40.212,42.893,2.012,5,461424,4518,29,3,4,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q2_author_branch_3,21.088,22.227,1.088,3,105320,1116,32,2,4,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q3_author_rare_book,6.908,7.119,0.74,1,18283,76,46,1,2,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q4_pub_selective_author,12.504,15.248,0.304,2,16120,106,40,2,3,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q5_book_rare_fanout,66.618,69.297,4.618,7,1126461,8562,37,2,4,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q6_reader_vip_deep_4,69.204,72.356,9.204,3,2395496,20855,24,1,4,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q7_author_unprunable_title,28.684,32.256,0.495,2,51548,460,44,0,2,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q8_book_sales_mod_reviews,34.571,35.642,1.571,3,288078,2049,55,2,3,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q9_pub_wide_projection,14.013,15.678,0.322,2,104078,684,25,2,3,0,0
+large,2,spanql_greedy_nosf,"SpanQL Greedy (No-SFMP)",Q10_book_mixed_branches,44.727,55.114,1.727,5,570621,4452,69,2,5,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q1_pub_deep_4,40.909,48.628,0.375,5,461424,4518,29,3,4,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q2_author_branch_3,14.406,17.1,0.295,3,105320,1116,32,2,4,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q3_author_rare_book,6.34,7.15,0.097,1,18283,76,46,1,2,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q4_pub_selective_author,13.976,15.246,0.144,2,16120,106,40,2,3,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q5_book_rare_fanout,66.175,68.533,0.263,7,1126461,8562,37,2,4,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q6_reader_vip_deep_4,95.977,113.4,0.239,8,2395501,20855,24,1,4,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q7_author_unprunable_title,7.24,8.187,0.1,2,51548,460,44,0,2,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q8_book_sales_mod_reviews,36.332,40.379,0.142,3,288078,2049,55,2,3,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q9_pub_wide_projection,13.186,14.012,0.138,2,104078,684,25,2,3,0,0
+large,2,anal_lin_sf_cold,"Analytical-Linear (+SFMP, Cold)",Q10_book_mixed_branches,27.047,34.705,0.66,4,429053,3838,69,1,5,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q1_pub_deep_4,84.089,95.54,0.282,6,446533,4619,29,0,4,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q2_author_branch_3,24.927,31.793,0.219,3,105320,1116,32,2,4,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q3_author_rare_book,15.469,16.097,0.07,1,18283,76,46,1,2,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q4_pub_selective_author,31.551,31.842,0.126,2,16120,106,40,2,3,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q5_book_rare_fanout,55.822,62.533,0.274,4,947398,6829,37,1,4,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q6_reader_vip_deep_4,116.829,126.611,0.257,9,2206865,21212,24,0,4,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q7_author_unprunable_title,12.143,15.719,0.077,2,51548,460,44,0,2,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q8_book_sales_mod_reviews,41.48,55.215,0.141,3,288078,2049,55,2,3,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q9_pub_wide_projection,34.391,41.088,0.119,3,80917,728,25,0,3,0,0
+large,2,anal_lin_sf_warm,"Analytical-Linear (+SFMP, Warm)",Q10_book_mixed_branches,34.012,37.809,0.632,4,429053,3838,69,1,5,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q1_pub_deep_4,208.343,230.983,0.303,9,5762167,75093,29,1,4,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q2_author_branch_3,129.864,134.296,0.338,4,4752778,61116,32,1,4,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q3_author_rare_book,6.374,7.098,0.108,1,18283,76,46,1,2,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q4_pub_selective_author,13.629,13.863,0.148,2,16120,106,40,2,3,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q5_book_rare_fanout,250.99,259.357,0.274,3,10194120,63772,37,1,4,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q6_reader_vip_deep_4,172.515,182.841,0.225,4,6660072,78357,24,0,4,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q7_author_unprunable_title,13.63,15.961,0.083,2,51548,460,44,0,2,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q8_book_sales_mod_reviews,46.416,50.948,0.124,3,288078,2049,55,2,3,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q9_pub_wide_projection,22.882,27.999,0.141,2,731784,3044,25,1,3,0,0
+large,2,anal_lin_nosf_cold,"Analytical-Linear (No-SFMP, Cold)",Q10_book_mixed_branches,29.583,34.292,0.596,5,570621,4452,69,2,5,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q1_pub_deep_4,159.968,199.433,0.253,14,2014292,27085,29,1,4,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q2_author_branch_3,14.15,17.679,0.21,3,105320,1116,32,2,4,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q3_author_rare_book,6.529,10.407,0.062,1,18283,76,46,1,2,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q4_pub_selective_author,7.19,8.916,0.106,2,63316,453,40,1,3,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q5_book_rare_fanout,37.872,39.465,0.233,3,1469606,13573,37,1,4,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q6_reader_vip_deep_4,88.129,97.089,0.179,9,2206865,21212,24,0,4,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q7_author_unprunable_title,6.611,7.917,0.068,2,51548,460,44,0,2,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q8_book_sales_mod_reviews,34.453,35.761,0.111,3,288078,2049,55,1,3,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q9_pub_wide_projection,13.643,13.796,0.121,2,104078,684,25,2,3,0,0
+large,2,anal_lin_nosf_warm,"Analytical-Linear (No-SFMP, Warm)",Q10_book_mixed_branches,30.403,36.644,0.555,4,591714,4764,69,1,5,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q1_pub_deep_4,42.154,48.686,0.464,5,461424,4518,29,3,4,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q2_author_branch_3,13.409,16.798,0.4,3,105320,1116,32,2,4,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q3_author_rare_book,6.05,8.156,0.142,1,18283,76,46,1,2,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q4_pub_selective_author,13.483,14.003,0.253,2,16120,106,40,2,3,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q5_book_rare_fanout,71.737,89.121,0.429,7,1126461,8562,37,2,4,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q6_reader_vip_deep_4,91.922,107.253,0.401,8,2395501,20855,24,1,4,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q7_author_unprunable_title,7.062,8.518,0.138,2,51548,460,44,0,2,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q8_book_sales_mod_reviews,35.873,39.477,0.247,3,288078,2049,55,2,3,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q9_pub_wide_projection,13.9,15.017,0.246,2,104078,684,25,2,3,0,0
+large,2,cf_raw_sf_cold,"CounterfactualNet Raw (+SFMP, Cold)",Q10_book_mixed_branches,120.641,158.578,0.8,10,570626,4452,69,2,5,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q1_pub_deep_4,47.411,55.47,0.503,7,549261,7544,29,2,4,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q2_author_branch_3,14.21,16.477,0.382,3,105320,1116,32,2,4,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q3_author_rare_book,7.912,11.317,0.146,1,18283,76,46,1,2,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q4_pub_selective_author,15.014,20.637,0.244,2,16120,106,40,2,3,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q5_book_rare_fanout,42.07,48.181,0.397,4,947398,6829,37,1,4,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q6_reader_vip_deep_4,102.395,113.207,0.381,9,2206865,21212,24,0,4,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q7_author_unprunable_title,17.146,20.768,0.122,2,204,2,44,0,2,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q8_book_sales_mod_reviews,44.032,53.039,0.245,3,310999,1956,55,1,3,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q9_pub_wide_projection,13.904,14.971,0.258,2,104078,684,25,2,3,0,0
+large,2,cf_raw_sf_warm,"CounterfactualNet Raw (+SFMP, Warm)",Q10_book_mixed_branches,25.302,33.568,0.788,5,570621,4452,69,2,5,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q1_pub_deep_4,43.375,47.375,0.492,5,461424,4518,29,3,4,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q2_author_branch_3,14.283,16.442,0.379,3,105320,1116,32,2,4,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q3_author_rare_book,6.575,6.902,0.131,1,18283,76,46,1,2,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q4_pub_selective_author,12.263,14.902,0.262,2,16120,106,40,2,3,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q5_book_rare_fanout,61.276,63.589,0.402,7,1126461,8562,37,2,4,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q6_reader_vip_deep_4,65.241,74.263,0.363,3,2395496,20855,24,1,4,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q7_author_unprunable_title,6.616,9.037,0.136,2,51548,460,44,0,2,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q8_book_sales_mod_reviews,36.247,43.179,0.261,3,288078,2049,55,2,3,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q9_pub_wide_projection,13.508,14.996,0.244,2,104078,684,25,2,3,0,0
+large,2,cf_raw_nosf_cold,"CounterfactualNet Raw (No-SFMP, Cold)",Q10_book_mixed_branches,26.623,35.085,0.839,4,726178,5678,69,1,5,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q1_pub_deep_4,40.866,41.542,0.464,5,461424,4518,29,3,4,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q2_author_branch_3,29.63,39.003,0.373,3,105320,1116,32,2,4,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q3_author_rare_book,9.732,18.424,0.126,1,18283,76,46,1,2,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q4_pub_selective_author,24.687,31.824,0.241,2,16120,106,40,2,3,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q5_book_rare_fanout,40.438,48.613,0.383,3,1469606,13573,37,1,4,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q6_reader_vip_deep_4,98.559,104.368,0.386,8,2395501,20855,24,1,4,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q7_author_unprunable_title,10.006,14.19,0.128,2,204,2,44,0,2,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q8_book_sales_mod_reviews,34.704,36.226,0.242,3,288078,2049,55,2,3,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q9_pub_wide_projection,14.686,18.779,0.225,2,731784,3044,25,1,3,0,0
+large,2,cf_raw_nosf_warm,"CounterfactualNet Raw (No-SFMP, Warm)",Q10_book_mixed_branches,25.032,27.543,0.783,5,570621,4452,69,2,5,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q1_pub_deep_4,308.281,454.171,0.512,32,12670403,63368,29,1,4,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q2_author_branch_3,240.045,249.642,0.501,3,12363761,60808,32,1,4,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q3_author_rare_book,3.547,5.471,0.167,1,18283,76,46,1,2,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q4_pub_selective_author,26.194,31.798,0.255,2,16120,106,40,2,3,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q5_book_rare_fanout,52.043,98.495,0.403,7,1126461,8562,37,1,4,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q6_reader_vip_deep_4,215.545,242.223,0.346,9,6660077,78357,24,0,4,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q7_author_unprunable_title,6.713,7.162,0.124,2,51548,460,44,0,2,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q8_book_sales_mod_reviews,34.743,36.23,0.231,3,288078,2049,55,2,3,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q9_pub_wide_projection,19.609,21.171,0.24,2,731784,3044,25,1,3,0,0
+large,2,cf_raw_sf_warm_io,"CounterfactualNet Raw (+SFMP, Warm, 1e-3)",Q10_book_mixed_branches,29.816,34.383,0.823,5,570621,4452,69,2,5,0,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q1_pub_deep_4,40.552,41.659,0.283,5,461424,4518,29,3,4,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q2_author_branch_3,23.838,30.574,0.262,3,105320,1116,32,2,4,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q3_author_rare_book,6.73,6.893,0.131,1,18283,76,46,1,2,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q4_pub_selective_author,13.657,13.914,0.242,2,16120,106,40,2,3,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q5_book_rare_fanout,90.793,118.192,0.27,7,1126461,8562,37,2,4,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q6_reader_vip_deep_4,80.78,89.976,0.27,3,2395496,20855,24,1,4,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q7_author_unprunable_title,13.963,14.857,0.144,2,204,2,44,0,2,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q8_book_sales_mod_reviews,35.334,39.963,0.225,3,288078,2049,55,2,3,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q9_pub_wide_projection,13.426,15.938,0.212,2,104078,684,25,2,3,100,0
+large,2,cf_safe_sf_cold,"CounterfactualNet SafeGate (+SFMP, Cold)",Q10_book_mixed_branches,45.942,48.786,0.336,5,570621,4452,69,2,5,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q1_pub_deep_4,41.916,43.888,0.271,5,461424,4518,29,3,4,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q2_author_branch_3,20.97,21.859,0.279,3,105320,1116,32,2,4,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q3_author_rare_book,6.809,8.66,0.146,1,18283,76,46,1,2,0,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q4_pub_selective_author,13.647,13.797,0.21,2,16120,106,40,2,3,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q5_book_rare_fanout,68.294,71.105,0.249,7,1126461,8562,37,2,4,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q6_reader_vip_deep_4,74.819,77.779,0.287,3,2395496,20855,24,1,4,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q7_author_unprunable_title,12.436,15.485,0.154,2,204,2,44,0,2,40,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q8_book_sales_mod_reviews,35.092,37.473,0.275,3,288078,2049,55,2,3,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q9_pub_wide_projection,14.821,18.93,0.19,2,104078,684,25,2,3,100,0
+large,2,cf_safe_sf_warm,"CounterfactualNet SafeGate (+SFMP, Warm)",Q10_book_mixed_branches,37.235,42.709,0.306,5,570621,4452,69,2,5,100,0
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q1_pub_deep_4,41.843,45.774,0.13,5,461424,4518,29,3,4,0,80
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q2_author_branch_3,14.258,16.953,0.124,3,105320,1116,32,2,4,0,80
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q3_author_rare_book,6.318,8.451,0.057,1,18283,76,46,1,2,0,80
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q4_pub_selective_author,13.593,14.873,0.13,2,16120,106,40,2,3,0,60
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q5_book_rare_fanout,78.1,83.65,0.294,9,859652,9318,37,0,4,0,40
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q6_reader_vip_deep_4,92.744,102.273,0.416,9,2206865,21212,24,0,4,0,0
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q7_author_unprunable_title,6.927,8.154,0.061,2,51548,460,44,0,2,0,80
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q8_book_sales_mod_reviews,38.657,43.457,0.129,3,310999,1956,55,1,3,0,60
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q9_pub_wide_projection,29.68,31.994,0.086,2,104078,684,25,2,3,0,80
+large,2,cf_raw_sf_warm_cache,"CounterfactualNet Raw (+SFMP, Warm+Cache)",Q10_book_mixed_branches,34.82,46.774,0.699,5,570621,4452,69,2,5,0,20

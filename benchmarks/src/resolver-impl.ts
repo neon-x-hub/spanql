@@ -14,6 +14,12 @@ import {
   queryTableWithOptionalIds,
 } from './sql-helpers.js';
 
+export function unwrapId(val: any): string | null {
+  if (val === null || val === undefined) return null;
+  if (typeof val === 'object') return val.id ? String(val.id) : null;
+  return String(val);
+}
+
 export function isContextSettled(ctx: ResolverContext | null): boolean {
   if (!ctx) return false;
   if (ctx.status === 'SETTLED') return true;
@@ -181,18 +187,19 @@ export async function execPublisherResolver(opts: PublisherExecOpts): Promise<an
 
   let rawPubs: Record<string, any>[];
   if (settledAuthors !== null) {
-    const pubIds = settledAuthors.map((a) => a.publisher).filter(Boolean);
+    const pubIds = settledAuthors.map((a) => unwrapId(a.publisher)).filter((x): x is string => Boolean(x));
     rawPubs = await queryTableWithOptionalIds(db, 'publisher', ctx.params(), {
       column: 'id',
       ids: pubIds,
     });
     const authorsByPub = new Map<string, string[]>();
     for (const a of settledAuthors) {
-      if (!a.publisher) continue;
-      let list = authorsByPub.get(a.publisher);
+      const pid = unwrapId(a.publisher);
+      if (!pid) continue;
+      let list = authorsByPub.get(pid);
       if (!list) {
         list = [];
-        authorsByPub.set(a.publisher, list);
+        authorsByPub.set(pid, list);
       }
       list.push(a.id);
     }
@@ -234,11 +241,20 @@ export async function execAuthorResolver(opts: AuthorExecOpts): Promise<any[]> {
   // Determine optional ID constraints from any already-settled neighbor
   let idFilter: { column: string; ids: string[] } | undefined;
   if (settledBestSelling !== null) {
-    idFilter = { column: 'best_selling_id', ids: settledBestSelling.map((b) => b.id) };
+    idFilter = {
+      column: 'best_selling_id',
+      ids: settledBestSelling.map((b) => unwrapId(b.id)).filter((x): x is string => Boolean(x)),
+    };
   } else if (settledPublishersParent !== null) {
-    idFilter = { column: 'publisher_id', ids: settledPublishersParent.map((p) => p.id) };
+    idFilter = {
+      column: 'publisher_id',
+      ids: settledPublishersParent.map((p) => unwrapId(p.id)).filter((x): x is string => Boolean(x)),
+    };
   } else if (settledPublishersChild !== null) {
-    idFilter = { column: 'publisher_id', ids: settledPublishersChild.map((p) => p.id) };
+    idFilter = {
+      column: 'publisher_id',
+      ids: settledPublishersChild.map((p) => unwrapId(p.id)).filter((x): x is string => Boolean(x)),
+    };
   }
 
   if (pruneBestSelling) {
@@ -347,11 +363,20 @@ export async function execBookResolver(opts: BookExecOpts): Promise<any[]> {
 
   let idFilter: { column: string; ids: string[] } | undefined;
   if (settledAuthorParent !== null) {
-    idFilter = { column: 'id', ids: settledAuthorParent.map((a) => a.best_selling).filter(Boolean) };
+    idFilter = {
+      column: 'id',
+      ids: settledAuthorParent.map((a) => unwrapId(a.best_selling)).filter((x): x is string => Boolean(x)),
+    };
   } else if (settledAuthorChild !== null) {
-    idFilter = { column: 'author_id', ids: settledAuthorChild.map((a) => a.id) };
+    idFilter = {
+      column: 'author_id',
+      ids: settledAuthorChild.map((a) => unwrapId(a.id)).filter((x): x is string => Boolean(x)),
+    };
   } else if (settledReviews !== null) {
-    idFilter = { column: 'id', ids: settledReviews.map((r) => r.book).filter(Boolean) };
+    idFilter = {
+      column: 'id',
+      ids: settledReviews.map((r) => unwrapId(r.book)).filter((x): x is string => Boolean(x)),
+    };
   }
 
   if (pruneReviews) {
@@ -451,11 +476,12 @@ export async function execBookResolver(opts: BookExecOpts): Promise<any[]> {
   if (settledReviews !== null) {
     const revByBook = new Map<string, string[]>();
     for (const r of settledReviews) {
-      if (!r.book) continue;
-      let list = revByBook.get(r.book);
+      const bid = unwrapId(r.book);
+      if (!bid) continue;
+      let list = revByBook.get(bid);
       if (!list) {
         list = [];
-        revByBook.set(r.book, list);
+        revByBook.set(bid, list);
       }
       list.push(r.id);
     }
@@ -564,9 +590,15 @@ export async function execReaderResolver(opts: ReaderExecOpts): Promise<any[]> {
 
   let idFilter: { column: string; ids: string[] } | undefined;
   if (settledReviewParent !== null) {
-    idFilter = { column: 'id', ids: settledReviewParent.map((r) => r.reader).filter(Boolean) };
+    idFilter = {
+      column: 'id',
+      ids: settledReviewParent.map((r) => unwrapId(r.reader)).filter((x): x is string => Boolean(x)),
+    };
   } else if (settledReviewsChild !== null) {
-    idFilter = { column: 'id', ids: settledReviewsChild.map((r) => r.reader).filter(Boolean) };
+    idFilter = {
+      column: 'id',
+      ids: settledReviewsChild.map((r) => unwrapId(r.reader)).filter((x): x is string => Boolean(x)),
+    };
   }
 
   if (pruneReviews) {
@@ -637,11 +669,12 @@ export async function execReaderResolver(opts: ReaderExecOpts): Promise<any[]> {
   if (settledReviewsChild !== null) {
     const revByReader = new Map<string, string[]>();
     for (const r of settledReviewsChild) {
-      if (!r.reader) continue;
-      let list = revByReader.get(r.reader);
+      const rid = unwrapId(r.reader);
+      if (!rid) continue;
+      let list = revByReader.get(rid);
       if (!list) {
         list = [];
-        revByReader.set(r.reader, list);
+        revByReader.set(rid, list);
       }
       list.push(r.id);
     }
