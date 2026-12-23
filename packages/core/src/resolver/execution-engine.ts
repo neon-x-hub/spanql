@@ -73,6 +73,7 @@ export class ExecutionEngine {
           executed_at_ms: startTime,
           settled_at_ms: startTime,
           records_count: 0,
+          raw_records_count: 0,
           inbound_filter_keys_count: 0,
         });
       }
@@ -117,6 +118,7 @@ export class ExecutionEngine {
           executed_at_ms: 0,
           settled_at_ms: 0,
           records_count: 0,
+          raw_records_count: 0,
           inbound_filter_keys_count: 0,
         };
         telemetryMap.set(nodeId, telemetry);
@@ -150,6 +152,7 @@ export class ExecutionEngine {
               }
             }
 
+            const rawCount = res && Array.isArray(res) ? res.length : 0;
             if (res && Array.isArray(res)) {
               node.results = applyModifiers(node, res);
             }
@@ -157,6 +160,7 @@ export class ExecutionEngine {
 
             telemetry.settled_at_ms = Date.now();
             telemetry.records_count = node.results.length;
+            telemetry.raw_records_count = rawCount;
             telemetry.inbound_filter_keys_count = node.parent ? node.parent.results.length : 0;
 
             // Perform strict type validation if tolerance is 'strong'

@@ -33,8 +33,10 @@ export interface NodeRuntimeTelemetry {
   queued_at_ms: number;
   executed_at_ms: number;
   settled_at_ms: number;
-  /** Real-world payload size returned by the query adapter */
+  /** Post-modifier payload size returned by the query adapter */
   records_count: number;
+  /** Pre-modifier raw DB/store record count captured before gateway CEL _filter / _limit */
+  raw_records_count?: number;
   /** Number of dynamic IDs injected into the SQL/NoSQL IN-clause filter */
   inbound_filter_keys_count: number;
 }
