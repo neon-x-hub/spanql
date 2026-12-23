@@ -35,11 +35,12 @@ Thumbs.db
 .env.local
 .env.*.local
 
-# Dev docs drafts
+# Dev docs drafts & historical ML notes/drafts
 .devdocs/
+ml/docs/
 
-# LaTeX build intermediates (paper/)
-# Keep: paper.tex, references.bib, paper.pdf, *.py, figures
+# LaTeX build intermediates (paper/ & ml/paper/)
+# Keep: *.tex, references.bib, main.pdf / paper.pdf, *.py, plots/figures
 paper/*.aux
 paper/*.bbl
 paper/*.blg
@@ -60,4 +61,51 @@ paper/*.idx
 paper/*.ind
 paper/*.ilg
 paper/*-blx.bib
-paper/*.fdb_latexmk
+
+ml/paper/*.aux
+ml/paper/*.bbl
+ml/paper/*.blg
+ml/paper/*.fdb_latexmk
+ml/paper/*.fls
+ml/paper/*.log
+ml/paper/*.out
+ml/paper/*.synctex.gz
+ml/paper/*.toc
+ml/paper/*.lof
+ml/paper/*.lot
+ml/paper/*.nav
+ml/paper/*.snm
+ml/paper/*.vrb
+ml/paper/*.bcf
+ml/paper/*.run.xml
+ml/paper/*.idx
+ml/paper/*.ind
+ml/paper/*.ilg
+ml/paper/*-blx.bib
+ml/paper/*.dvi
+ml/paper/*.ps
+
+ml/paper_vldb/*.aux
+ml/paper_vldb/*.bbl
+ml/paper_vldb/*.blg
+ml/paper_vldb/*.fdb_latexmk
+ml/paper_vldb/*.fls
+ml/paper_vldb/*.log
+ml/paper_vldb/*.out
+ml/paper_vldb/*.synctex.gz
+ml/paper_vldb/comment.cut
+
+# ML workspace build & Python caches
+ml/dist/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Heavy generated ML datasets and per-schema sweep weights (reproducible via ml/experiments & ml/src)
+ml/artifacts/per_schema_study/
+ml/artifacts/per_schema_dense/
+ml/artifacts/per_schema_models/
+ml/artifacts/real_counterfactuals.json
+ml/artifacts/stage2_real_traces.json
+ml/artifacts/tree_mlp_*.json
+ml/artifacts/training_summary.json
