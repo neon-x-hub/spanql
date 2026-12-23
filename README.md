@@ -469,10 +469,12 @@ author:
 
 ---
 
-## Documentation
+## Documentation & Research Artifacts
 
 - [Getting Started](docs/getting-started.md) - Installation, schema design, first query
 - [Architecture and Internals](docs/architecture.md) - GNS wire protocol, CBO planner, execution DAG, stitcher
 - [Resolvers and Context API](docs/resolvers-context.md) - Writing resolvers, ResolverContext reference, pruning patterns
 - [Modifiers, Filtering, and Pruning](docs/modifiers-pruning.md) - CEL filters, pagination, selection pruning
 - [Browser Client](docs/browser-client.md) - Query compilation, URL encoding, fetch integration
+- [SQLite Benchmark Suite](benchmarks/README.md) - Reproducible Vanilla GraphQL / DataLoader / SpanQL Greedy & Learned planner benchmarks
+- [Learned Query Planner & Reproduction Guide](ml/README.md) - Full reproduction instructions, PyTorch training/calibration, multi-store testbed experiments, charts, and PVLDB paper sources ([`ml/paper_vldb/`](ml/paper_vldb/main.tex))

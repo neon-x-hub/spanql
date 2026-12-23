@@ -41,4 +41,6 @@ npm --prefix benchmarks run build
 npm --prefix benchmarks run verify       # Verify GraphQL & SpanQL equivalence + CBO inversion
 npm --prefix benchmarks run bench        # Full suite -> results/benchmark-results.json & summary.csv
 npm --prefix benchmarks run bench:quick  # Fast small+medium smoke run
+npm --prefix benchmarks run bench:compare -- --size=large   # Greedy vs Anal-Lin vs CounterfactualNet (Table-1 SQLite comparison)
+node benchmarks/dist/exp-wide-check.js   # Wide-parent 1:N SQLite PRUNE_JOIN overfetch check
 ```

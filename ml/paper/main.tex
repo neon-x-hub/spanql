@@ -1,0 +1,522 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.68in,columnsep=0.25in]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{AccentBlue}{HTML}{3B82F6}
+\definecolor{AccentCoral}{HTML}{F43F5E}
+\definecolor{AccentTeal}{HTML}{14B8A6}
+\definecolor{AccentSlate}{HTML}{1E293B}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+
+\title{\textbf{What Makes Learned Query Planning Work: Attribution Symmetry,\\Counterfactual Density, and Model Capacity}}
+\author{%
+  Abderrahmane Memmou\\
+  \texttt{abderrahmane.memmou@ensia.edu.dz}%
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ==============================================================================
+\begin{abstract}
+Hierarchical graph API gateways orchestrate black-box resolvers across SQL connection pools, key-value caches, and remote HTTP microservices. Prior learned gateway evaluations risk confounding model capacity with two representation asymmetries: withholding entity Selectivity Factor Maps (SFMP) from baselines or conflating post-fetch CEL/\texttt{\_limit} modifiers with storage-tier predicate pushdown.
+
+We eliminate both confounds across four multi-store testbed schemas via symmetric $30\text{D}/20\text{D}$ featurization, decoupled storage rows (\texttt{raw\_records\_count}) vs.\ retained rows, depth-$3+$ chain cascade propagation, and synced physical cost residuals. Across eight held-out schema splits, \textbf{attribution symmetry and model capacity both contribute distinct gains}: supplying SFMP lifts Greedy Pareto hypervolume from $0.5467 \to 0.7534$ ($+20.67\text{ pp}$), cascaded non-greedy \texttt{Analytical-Linear (+SF)} reaches $0.8842$ ($+13.09\text{ pp}$), and pre-trained \texttt{CounterfactualCostNet} ($11{,}656$ params; $0.0768\text{ ms}$ hit / $0.3408\text{ ms}$ miss gateway planning) reaches \textbf{$0.8906$ Raw / $0.9204$ SafeGate} zero-shot ($N=0$) and \textbf{$0.8960$ Raw / $0.9271$ SafeGate} with Stage-2 replay tuning ($N=200$). Across the full $4$-schema $\lambda$-sweep ($n=36$ queries/$\lambda$), \texttt{ZeroShot (+SF)} attains \textbf{$0.9003$ mean hypervolume} vs.\ $0.8767$ for \texttt{Analytical-Linear (+SF)} and $0.6984$ for \texttt{Greedy (+SF)} ($+12.83\text{ pp}$ over \texttt{Anal-Lin} on skewed E-Commerce); under \texttt{+SFMP}, neural planning dominates latency-first and balanced regimes ($\lambda \in [10^{-6}, 10^{-4}]$ except $3\times 10^{-5}$, e.g., $+13.4\%$ vs.\ Greedy and $+15.0\%$ vs.\ \texttt{Anal-Lin} at $\lambda = 5\times 10^{-5}$, and $+30.6\%$ vs.\ Greedy at $\lambda = 10^{-6}$) whereas \texttt{Analytical-Linear (+SF)} retains its edge in the I/O-sensitive tail ($\lambda \ge 3\times 10^{-4}$), and \texttt{ZeroShot (No-SF)} beats both \texttt{Greedy (No-SF)} and \texttt{Anal-Lin (No-SF)} on $5/7$ $\lambda$ regimes in cold setups. On an $85.9\text{k}$-row single-store SQLite benchmark ($2\text{ ms}$ RTT), zero-shot \texttt{CounterfactualCostNet} simultaneously beats Greedy on latency and DB~I/O ($329.40\text{ ms}$ / $4.73\text{ MB}$ vs.\ $341.95\text{ ms}$ / $4.85\text{ MB}$), avoids \texttt{Anal-Lin}'s cold \texttt{No-SFMP} collapse ($161.44\text{ ms}$ / $5.05\text{ MB}$ vs.\ $781.12\text{ ms}$ / $27.70\text{ MB}$ at $0\text{ ms}$ RTT), and cuts wide-parent $1{:}N$ join I/O by $4.5\times$ ($254.0$ vs.\ $1{,}143.0\text{ KB}$). OOF Platt calibration cuts \texttt{DomHead} ECE to $0.0474$ strict ($\text{AUC}=0.9553$), keeping strict \texttt{SafeGate} at $0.0\%$ strict regression across all $\lambda$ while characterizing \texttt{SafeGate-SLA}'s coverage--safety tradeoff. Finally, raising within-query counterfactual density $6.5\times$ ($4\times 1 \to 16\times 3 = 25.19\text{ cfPairs/q}$ at $N=100$) improves isolated Raw HV to $0.9195$ on seen-template filter splits (beating \texttt{ZeroShot} $0.8932$), whereas unseen template splits stay bottlenecked by structural schema diversity ($0.8511$ Dense vs.\ $0.8880$ \texttt{ZeroShot}).
+\end{abstract}
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Modern web and microservice backends expose graph-structured APIs~\cite{hartig2018graphql} atop heterogeneous storage tiers: relational databases with bounded connection pools, hot-key in-memory LRU caches, and stateless HTTP/gRPC endpoints. Unlike single-engine relational DBMSs where all operators run inside a shared C/C++ execution engine, hierarchical API gateways orchestrate \textbf{black-box TypeScript/JavaScript resolvers} whose execution latencies, join-induced DB~I/O amplification, and connection-pool queuing behaviors are absent from static schema definitions.
+
+SpanQL~\cite{memmou2026spanql} compiles YAML-like DSL queries into compact Global Namespace (GNS) bitmasks, builds a DAG \texttt{ExecutionPlan} (\texttt{QueryPlanner}), dispatches concurrent resolvers (\texttt{ExecutionEngine}), and merges payloads bottom-up (\texttt{StitchingEngine}). While SpanQL's greedy optimizer~\cite{memmou2026spanql} achieves $4.03\times$ lower latency than vanilla GraphQL ($143.39\text{ ms}$ vs.\ $577.67\text{ ms}$) and $1.91\times$ lower latency than GraphQL+DataLoader~\cite{dataloader2015} ($274.32\text{ ms}$) on an $85.9\text{k}$-row SQLite benchmark by folding selective join hops, greedy heuristics lock execution to one operating point along the latency--DB-I/O Pareto frontier: over-serializing unprunable cross-store branches when latency dominates ($\lambda = 10^{-6}\text{ ms/byte}$) and replicating wide parent columns across unselective $1{:}N$ \texttt{PRUNE\_JOIN} edges when DB~I/O dominates ($\lambda = 10^{-3}$).
+
+\paragraph{Eliminating Methodological Confounds in Learned Gateway Planning.}
+Early evaluations of learned gateway optimizers risk confounding neural approximation power with two subtle asymmetries:
+\begin{enumerate}
+  \item \textbf{Prior Information Asymmetry (SFMP):} Production planners like SpanQL read an optional Selectivity Factor Map (SFMP) containing entity row counts, histograms, parametric distributions, and branching factors. Comparing ``Greedy + SFMP'' against ``Learned without SFMP'' (or ``Analytical without SFMP'' against ``Learned'') conflates statistical prior access with model capacity.
+  \item \textbf{DB Pushdown vs.\ Post-Fetch Modifiers:} In SpanQL~\cite{memmou2026spanql}, CEL \texttt{\_filter} and \texttt{\_limit} modifiers evaluate \emph{post-resolution} on returned rows~\cite{googlecel2023}, whereas DB I/O is governed by resolver-pushed predicates (\texttt{ctx.params()}). Conflating returned \texttt{records\_count} with raw scanned rows distorts DB~I/O estimation and hides cascade propagation along depth-$3+$ join chains.
+\end{enumerate}
+
+When we repair both confounds symmetrically ($30\text{D}/20\text{D}$ features, \texttt{raw\_records\_count} decoupling, cascaded chain estimation, and multi-$\lambda$ counterfactual residuals), we isolate exactly how much prior symmetry, counterfactual density, and learned non-linearities each contribute.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{Symmetric Attribution Audit (\S\ref{sec:background}, \S\ref{sec:phase3d}, Fig.~\ref{fig:gatekeeper}, \ref{fig:attribution}):} Using $36/36$ ($100\%$) verified greedy candidate inclusion across four heterogeneous multi-store schemas, we build an unconfounded attribution ladder. Across $8$ Study splits, symmetric SFMP priors ($+20.67\text{ pp}$) plus cascaded non-greedy analytical planning ($+13.09\text{ pp}$) lift Greedy HV from $0.5467 \to 0.8842$, proving that fixing prior and cascade defects closes most of the heuristic gap without ML.
+  \item \textbf{Unconfounded Neural Gains Across Multi-Store \& SQLite Workloads (\S\ref{sec:design}--\ref{sec:phase3d}, Fig.~\ref{fig:lambda_cal}, \ref{fig:shifts}):} Our $11{,}656$-param factored \texttt{CounterfactualCostNet} runs once per cache miss in pure-TS \texttt{Float32Array} ($0.1275\text{ ms}$ inference; $0.0768\text{ ms}$ hit / $0.3408\text{ ms}$ miss gateway planning) and surpasses \texttt{Anal-Lin (+SF)} across the $4$-schema Phase~3D $\lambda$-sweep ($0.9003$ vs.\ $0.8767$ mean HV; $+12.83\text{ pp}$ on skewed E-Commerce; $+15.0\%$ vs.\ \texttt{Anal-Lin} and $+13.4\%$ vs.\ Greedy at balanced $\lambda=5\times 10^{-5}$; $+5.5\%$ vs.\ \texttt{Anal-Lin} at $\lambda=10^{-6}$). Without SFMP priors (\texttt{No-SF}), \texttt{ZeroShot} beats both baselines on $5/7$ $\lambda$ values, and on an $85.9\text{k}$-row SQLite benchmark ($2\text{ ms}$ RTT) it beats Greedy on both axes ($329.40\text{ ms}$ / $4.73\text{ MB}$ vs.\ $341.95\text{ ms}$ / $4.85\text{ MB}$) while cutting wide-parent $1{:}N$ I/O $4.5\times$.
+  \item \textbf{Runtime Guardrails \& Calibrated Safety (\S\ref{sec:safegate}--\ref{sec:guardrails}, Fig.~\ref{fig:mech}, \ref{fig:lambda_cal}, \ref{fig:window}):} 2-fold OOF Platt calibration cuts \texttt{DomHead} ECE by $2.7\times$--$3.4\times$ ($0.1278 \to 0.0474$ strict; $0.1016 \to 0.0303$ no-loss at $\text{AUC}=0.9553$), enabling \texttt{SafeGate (strict)} to maintain $0.0\%$ strict regression across all $\lambda$ ($66.7\%$--$88.9\%$ fallback at balanced SLA) while quantifying \texttt{SafeGate-SLA}'s mid-/high-$\lambda$ regression tradeoff; Mahalanobis OOD gating yields $0.0\%$ false / $100.0\%$ OOD abstention across $1\times\to 8\times$ shifts; and \texttt{SW-UCB} achieves lowest post-drift regret ($128.8\text{ ms}$, $9$-query recovery).
+  \item \textbf{Counterfactual Density vs.\ Structural Diversity (\S\ref{sec:studyA}--\ref{sec:studyB}, Fig.~\ref{fig:sweep}, \ref{fig:dense}, \ref{fig:attribution}):} Under sparse single-shot logs ($3.90\text{ cfPairs/q}$), \texttt{ZeroShot} ($0.8906$ Raw / $0.9204$ Safe HV) still outperforms \texttt{Fresh N=800} ($0.8807$ / $0.9160$, with $4/8$ splits suffering $11.1\%$ safe regressions) and outperforms $325$-param \emph{unreplayed} adapters at $N=500$ ($0.8318$ / $0.8610$). Raising density $6.5\times$ ($16\times 3 = 25.19\text{ cfPairs/q}$ at $N=100$) improves Raw HV on \textbf{seen-template filter splits} ($0.9015 \to 0.9195$, beating \texttt{ZeroShot} $0.8932$), whereas \textbf{unseen template splits} stay bottlenecked by cross-schema structural diversity ($0.8511$ Dense vs.\ $0.8880$ \texttt{ZeroShot}), making Stage-2 replay tuning ($0.8960$ Raw / $0.9271$ Safe at $N=200$) the cleanest path for adaptation.
+\end{enumerate}
+
+% ==============================================================================
+\section{Background and Problem Formulation}
+\label{sec:background}
+
+\subsection{SpanQL Execution Model and Edge Action Space}
+SpanQL processes each request through four stages: \texttt{GatewayQueryDecoder} unpacks GNS bitmasks and CEL \texttt{\_filter} predicates~\cite{googlecel2023}; \texttt{QueryPlanner} assigns an execution mode per query edge $e=(u,v)\in E$; \texttt{ExecutionEngine} dispatches concurrent resolvers recording \texttt{NodeRuntimeTelemetry}; and \texttt{StitchingEngine} performs post-order hash-joins and post-resolution modifiers (\texttt{\_filter}, \texttt{\_limit}). Each edge $e=(u,v)$ supports four modes:
+\begin{itemize}
+  \item \texttt{PRUNE\_JOIN}: Pushes child filters and join constraints into the parent resolver query, collapsing round-trips into one backend request at the risk of replicating wide parent rows on unselective $1{:}N$ joins.
+  \item \texttt{CHAIN\_TOP\_DOWN} / \texttt{CHAIN\_BOTTOM\_UP}: Executes one endpoint first, extracts selective join keys, and batch-constrains the other without cross-entity column replication.
+  \item \texttt{SPECULATE\_PARALLEL}: Launches both parent and child resolvers concurrently at $t=0$ and merges outputs in \texttt{StitchingEngine}.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig1_phase0_gatekeeper.pdf}
+  \caption{\textbf{Symmetric Gatekeeper Audit on Book-Author-Review (\texttt{W1}--\texttt{W9}).} (a)~Workload latency across \texttt{No-SFMP} and \texttt{+SFMP} baselines (\texttt{Anal-Lin +SF} reaches $192.1\text{ ms}$ vs.\ $197.8\text{ ms}$ Greedy(+SF) and $169.0\text{ ms}$ Oracle-Lat; $14.6\%$ gap, $33.3\%$ strict Pareto domination). (b)~DB~I/O read ($4.1\times$ $1{:}N$ \texttt{PRUNE\_JOIN} overfetch on \texttt{W8}: $209.1\text{ KB}$ vs.\ $50.9\text{ KB}$ Oracle). (c)~Greedy(+SF)-vs-Oracle gap sweeping $\lambda \in [10^{-6}, 10^{-3}]$.}
+  \label{fig:gatekeeper}
+\end{figure*}
+
+\subsection{Symmetric SFMP Parity, Modifier Decoupling, and Gatekeeper Audit}
+To eliminate apples-to-apples confounds before neural evaluation, we introduce two structural upgrades in \texttt{@spanql/core}:
+\begin{enumerate}
+  \item \textbf{DB Pushdown vs.\ Post-Fetch Decoupling:} We record both pre-modifier DB rows (\texttt{raw\_records\_count}) and post-CEL/\texttt{\_limit} retained rows (\texttt{records\_count}), splitting online EWMA tracking into separate DB-level selectivity (\texttt{dbOpKey}, driven by resolver \texttt{ASTValue} params) and post-resolution retention (\texttt{modKey}, driven by CEL/\texttt{\_limit}), and propagating cascaded upstream row estimates along depth-$3+$ join chains (keeping held-out selectivity/width MAPE to $22.8\%$--$144.4\%$ on $7/8$ splits; $522.8\%$ on skewed Clinical \texttt{filter\_split}).
+  \item \textbf{Symmetric SFMP Access:} When a schema's Selectivity Factor Map (\texttt{sfMap}) is available, the same quantile priors and expected branching factors feed \texttt{Greedy (+SF)}, \texttt{HEFT (+SF)}, \texttt{AnalyticalLinear (+SF)}, and \texttt{CounterfactualCostNet (+SF)} identically---and are withheld identically in \texttt{No-SFMP} ablations.
+\end{enumerate}
+
+For scalarization $\lambda \ge 0$ ($\text{ms/byte}$), we minimize:
+\begin{equation}
+  J_\lambda(\pi, Q) \;=\; T_{\text{wall}}(\pi, Q) \;+\; \lambda \cdot B_{\text{read}}(\pi, Q),
+\end{equation}
+where $T_{\text{wall}}$ includes resolver queuing and \texttt{StitchingEngine} merge time, and $B_{\text{read}}$ sums database/store bytes read. Full candidate enumeration ($\le 64$ plans/query) across all $36$ evaluation queries ($9$ workloads $\times$ $4$ heterogeneous schemas, Table~\ref{tab:ceilings}) confirms \texttt{SpanQL-Greedy} sits inside our search space on \textbf{36/36 ($100.0\%$)} queries. Sweeping $41$ log-spaced $\lambda \in [10^{-7}, 10^{-2}]$ shows \texttt{Greedy (+SF)} reaches a minimum $+25.36\%$ excess over Oracle at $\lambda^* = 1.334\times 10^{-4}$, staying within $+5\text{ pp}$ on just \textbf{$6$ of $41$ grid points} ($[7.50\times 10^{-5}, 3.16\times 10^{-4}]$) while rising to $+52.6\%$ at $\lambda = 10^{-6}$ and $+41.4\%$ at $\lambda = 10^{-3}$. On Book-Author alone (\texttt{Phase 0}), Oracle strict Pareto domination of Greedy(+SF) is $33.3\%$ ($22.2\%$ \texttt{Both$\ge 10\%$}, $14.6\%$ latency gap), passing our pre-registered \textbf{GO} gate ($> 30\%$).
+
+\begin{table}[t]
+  \centering
+  \caption{Phase 0.5 Multi-Schema Empirical Oracle Ceilings ($9$ queries/schema, $\le 64$ candidates $\times 2$ iters). Margin-aware \texttt{Both$\ge 10\%$} bounds noise-resilient headroom.}
+  \label{tab:ceilings}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Held-Out Schema & Queries & \texttt{StrictDom} & \texttt{Both}$\ge 10\%$ & \texttt{One}$\ge 10\%$ \\
+    \midrule
+    Book-Author-Review & 9 & $33.3\%$ & $\mathbf{22.2\%}$ & $44.4\%$ \\
+    E-Commerce Orders  & 9 & $44.4\%$ & $\mathbf{33.3\%}$ & $55.6\%$ \\
+    Clinical Biomedical& 9 & $11.1\%$ & $\mathbf{11.1\%}$ & $11.1\%$ \\
+    Social \& Telemetry& 9 & $22.2\%$ & $\mathbf{11.1\%}$ & $22.2\%$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Related Work}
+\label{sec:related}
+
+Table~\ref{tab:related} positions this work against heterogeneous DAG scheduling, API federation, and learned query optimization. \textbf{HEFT} and \textbf{CPOP}~\cite{topcuoglu2002heft} schedule fixed-topology DAGs across processors, and \textbf{Decima}~\cite{mao2019decima} schedules cluster jobs via GNNs, whereas neither models data-dependent join folding (\texttt{PRUNE\_JOIN}) and $1{:}N$ I/O amplification. In GraphQL gateways, \textbf{Join Monster}~\cite{joinmonster} compiles to single-DB SQL and \textbf{Apollo Federation}~\cite{apollofederation} relies on static query planners. In relational DBMSs, \textbf{Neo}~\cite{marcus2019neo}, \textbf{Bao}~\cite{marcus2021bao}, \textbf{Balsa}~\cite{yang2022balsa}, \textbf{Lero}~\cite{zhu2023lero}, \textbf{AutoSteer}~\cite{anneser2023autosteer}, \textbf{STAGE}~\cite{wu2024stage}, and \textbf{Kepler}~\cite{doshi2023kepler} optimize inside single homogeneous engines, while \textbf{Zero-Shot Cost Models}~\cite{hilprecht2022zeroshot} pre-train schema-agnostic graph models for SQL latency. We extend zero-shot counterfactual planning with factored node-width + $(\text{parentMode}, \text{myMode})$ residuals, symmetric SFMP + primitive type encoding, Platt-calibrated gating~\cite{platt1999probabilistic}, and compact bottleneck adapters~\cite{houlsby2019adapters}.
+
+\begin{table}[t]
+  \centering
+  \caption{Positioning relative to DAG scheduling and learned QO.}
+  \label{tab:related}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}l p{1.55cm} p{2.25cm} p{2.35cm}@{}}
+    \toprule
+    Work & Domain & Core Mechanism & Gap Addressed \\
+    \midrule
+    HEFT/CPOP~\cite{topcuoglu2002heft} & DAG Sched. & Critical-path ranks & Fixed DAG; no I/O-prune \\
+    Decima~\cite{mao2019decima} & Cluster Jobs & GNN + RL scheduling & Fixed tasks; no I/O cost \\
+    Zero-Shot~\cite{hilprecht2022zeroshot} & Single SQL & Pre-trained SQL GNN & Single DBMS; no specul. \\
+    Bao/AutoSteer~\cite{marcus2021bao,anneser2023autosteer} & SQL Hints & Per-DBMS hint bandits & Needs relational CBO \\
+    Neo/Lero~\cite{marcus2019neo,zhu2023lero} & SQL Plans & Tree-CNN / Pairwise rank & Per-schema log hungry \\
+    Kepler~\cite{doshi2023kepler} & PQO & SNGP abstention~\cite{liu2020sngp} & Single-engine PQO only \\
+    Adapters~\cite{houlsby2019adapters} & PEFT & Bottleneck layers & Fails on sparse logs (\S\ref{sec:studyB}) \\
+    \textbf{SpanQL (Ours)} & \textbf{Multi-Store API} & \textbf{30D/20D CF + SafeGate} & \textbf{Symmetric SFMP, Pareto} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{System Design}
+\label{sec:design}
+
+\subsection{Option A: Single-Pass Inference + Amortized Search}
+\label{sec:optiona}
+To stay well inside a $1\text{ ms}$ single-threaded Node.js event-loop budget, neural inference is executed \emph{once per query}:
+\begin{enumerate}
+  \item \textbf{$30\text{D}/20\text{D}$ Typed Featurization \& Batched Pass:} For query tree $Q=(V,E)$, \texttt{FeatureExtractor} constructs $30\text{D}$ node features and $20\text{D}$ edge features encoding normalized depth, online EWMA latency/contention slopes, separated DB-pushdown (\texttt{dbOpKey}) vs.\ modifier (\texttt{modKey}) selectivities, range-magnitude buckets, SpanQL's constrained primitive types (\texttt{string}, \texttt{number}, \texttt{boolean}, \texttt{ID}, nullability/list flags), symmetric SFMP priors (\texttt{has\_sfmp\_prior}, quantile/branching moments), and online \texttt{same\_store(u,v)} inferred via residual co-variation---never entity/column names or GNS slot indices. One batched \texttt{Float32Array} forward pass evaluates all nodes and valid $(\text{parentMode}, \text{myMode})$ context tuples per edge in \textbf{$0.1275\text{ ms}$} during live cache-miss gateway planning (\texttt{Exp 2C}).
+  \item \textbf{Precomputed Pareto Branch-and-Bound:} \texttt{searchParetoPlans} queries the precomputed residual table via \texttt{evaluateEdgeModes} ($0.0701\text{ ms}$ mean search in live gateway planning), applying learned residuals \emph{inside} concurrent parallel wave maximization:
+  \begin{equation}
+    T_{\text{wave}}(w) = \max_{e \in w}\bigl(\text{start}_e + \hat{T}^{\text{base}}_e + \Delta\hat{T}_e(p_e, m_e)\bigr),
+  \end{equation}
+  preserving parallel synchronization before summing waves plus \texttt{StitchingEngine} overhead and enumerating the Pareto front $\mathcal{P}^*(Q)$.
+\end{enumerate}
+
+\subsection{Factored Counterfactual Residual Network \& Adapters}
+\label{sec:cfnet}
+Our $11{,}656$-parameter ($H=24$) \texttt{CounterfactualCostNet} predicts per-node log-cardinality/width residuals $(\hat{c}_v, \hat{w}_v)$ plus context-conditioned edge residuals $(\Delta\hat{T}_e, \Delta\hat{B}_e, \hat{\sigma}_e)$ relative to \texttt{AnalyticalLinearCostModel}, trained jointly under:
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_{\text{cw}} + \mathcal{L}_{\text{cf}} + \mathcal{L}_{\text{plan}} + \mathcal{L}_{\text{rank}}(\Lambda) + \mathcal{L}_{\text{dom}},
+\end{equation}
+with multi-$\lambda$ pairwise ranking across $\Lambda = \{10^{-6}, 5\times 10^{-5}, 10^{-3}\}$. Stage-1 pre-training runs across $220$ synthetic schemas $\times 20$ queries ($4{,}400$ groups, $19.18\text{ plans/q}$, \textbf{$56.68\text{ cfPairs/q}$}, $249{,}396$ counterfactual pairs, $467{,}068$ dominance pairs) with $65\%$ probabilistic SFMP dropout ($34.36\text{ s}$ on RTX 3050 Ti CUDA, $\text{val}=2.5955$). Stage-2 calibration runs across $32$ real query groups ($496$ plans $\times 3$ iters, \textbf{$50.63\text{ cfPairs/q}$}, $1{,}620$ cf pairs, $15{,}480$ dominance pairs from University \& Logistics), lowering $\text{real\_val}$ from $3.5231 \to 2.3685$. To test parameter-efficient schema specialization~\cite{houlsby2019adapters}, we also evaluate an identity-initialized \texttt{PerSchemaAdapter} ($b=6$, \textbf{$325$ params}) injected residually into node and edge embeddings (\S\ref{sec:studyB}).
+
+\subsection{Platt-Calibrated \texttt{SafeGate (strict)} and \texttt{SafeGate-SLA}}
+\label{sec:safegate}
+We evaluate two deployment gating configurations: \textbf{\texttt{SafeGate (strict)}} relies exclusively on calibrated \texttt{DomHead} probability thresholds (\texttt{pSafe50..95}) without scalarized overrides, guaranteeing zero strict regressions at the cost of high conservative fallback; \textbf{\texttt{SafeGate-SLA}} (Fig.~\ref{fig:window}b) adds Cross-Store Safe-Greedy fallback at $\lambda < 3\times 10^{-5}$, H1 shared-store contention margins, and a \texttt{scalarPass} scalarized-improvement override, recovering low-$\lambda$ gains while trading safety at mid-/high-$\lambda$.
+
+Raw \texttt{DomHead} logits ($\text{ROC-AUC} = 0.9542$ on $n=496$ Stage-2 live deployment pairs) are overconfident ($\text{ECE} = 0.1278$ strict, $0.60\%$ overall regression at threshold $0.50$). 2-fold out-of-sample (OOF) Platt scaling~\cite{platt1999probabilistic} ($a=1.0680$, $b=-1.3724$) cuts $\text{ECE}$ by \textbf{$2.7\times$} to \textbf{$0.0474$} strict (\textbf{$3.4\times$} to \textbf{$0.0303$} no-loss; $\text{AUC}=0.9553$, Fig.~\ref{fig:lambda_cal}c) with \textbf{$0.00\%$ regression} across thresholds $0.35$--$0.95$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig6_phase3d_lambda_and_dom_cal.pdf}
+  \caption{\textbf{Cross-Schema Hypervolume, Symmetric $\lambda$-Sweep, and \texttt{DomHead} Calibration.} (a)~Pareto hypervolume across 4 unseen schemas: \texttt{ZeroShot} reaches $0.9003$ mean HV vs.\ $0.8767$ \texttt{Anal-Lin (+SF)} ($+12.8\text{ pp}$ ahead on skewed E-Commerce). (b)~Normalized $J_\lambda/J_\lambda^{\text{Oracle}}$: \texttt{ZeroShot} leads \texttt{Greedy (+SF)} from $\lambda=10^{-6}$ through $10^{-4}$ and beats \texttt{Anal-Lin (+SF)} across those regimes except $3\times 10^{-5}$. (c)~OOF Platt calibration ($\text{ECE } 0.102 \to 0.030$ no-loss, $0.128 \to 0.047$ strict; $\text{AUC}=0.955$).}
+  \label{fig:lambda_cal}
+\end{figure*}
+
+\subsection{Plan Caching, Epistemic Guardrails, and Contextual Bandits}
+\label{sec:guardrails}
+Two-tier plan caching indexes $(\text{canonical tree/ops}, \text{telemetry bucket}, \text{SLA tier})$ with ADWIN drift invalidation~\cite{bifet2007adwin}. On \texttt{Exp 2C} (\texttt{medium\_0.50}, Fig.~\ref{fig:mech}b--c), gateway planning with GNS decoding takes \textbf{$0.0768\text{ ms}$ on hit} ($\text{extract}=0.0173\text{ ms}$, $\text{lookup}=0.0180\text{ ms}$) and \textbf{$0.3408\text{ ms}$ on miss} ($\text{infer}=0.1275\text{ ms}$, $\text{search}=0.0701\text{ ms}$), well inside $0.10\text{ ms}$ / $0.65\text{ ms}$ SLAs. In \texttt{Exp 2A} (Book-Author in-dist vs.\ Clinical OOD, Fig.~\ref{fig:shifts}c), \textbf{Mahalanobis} ($L_2$ prototype distance, threshold $0.300$) achieves \textbf{$0.0\%$ false abstention and $100.0\%$ OOD abstention} (outperforming Conformal at $37.5\%$ false abstain and p96 SNGP~\cite{liu2020sngp} at $79.2\%$). Over a 180-step 3-regime drift stream (\texttt{Exp 2B}, Fig.~\ref{fig:mech}a), sliding-window \textbf{\texttt{SW-UCB}}~\cite{garivier2011ducb} over $K=6$ rule archetypes achieves the lowest post-drift regret ($128.8\text{ ms}$ vs.\ $134.4\text{ ms}$ static planning, $-4.2\%$, $9$-query recovery, trailing rolling regret $2.02\text{ ms}$), outperforming \texttt{D-UCB} ($155.4\text{ ms}$) and \texttt{LinUCB}~\cite{li2010linucb} ($375.0\text{ ms}$, $29$-query recovery, whose unconstrained linear exploration hurts once the static zero-shot base is already accurate).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig3_phase2_mechanisms_and_budget.pdf}
+  \caption{\textbf{Runtime Mechanisms and Node.js Gateway Budget (\texttt{Exp 2B--2C}).} (a)~3-regime drift regret: \texttt{SW-UCB} achieves lowest post-drift regret ($128.8\text{ ms}$, $9$-query recovery). (b)~Cache hit rate vs.\ older-bucket staleness. (c)~Event-loop breakdown ($0.077\text{ ms}$ hit / $0.341\text{ ms}$ miss).}
+  \label{fig:mech}
+\end{figure*}
+
+% ==============================================================================
+\section{Symmetric Attribution Audit and Multi-\texorpdfstring{$\lambda$}{lambda} Evaluation}
+\label{sec:phase3d}
+
+\subsection{Attribution Ladder: Prior Symmetry vs.\ ML Gains}
+Fig.~\ref{fig:attribution}a decomposes mean normalized Pareto hypervolume across the eight held-out splits from Studies A--B ($20$ queries/split):
+\begin{enumerate}
+  \item \textbf{Baseline without SFMP (\texttt{Greedy No-SF}):} $0.5467$ mean HV.
+  \item \textbf{Symmetric SFMP Priors (\texttt{Greedy +SF}):} Supplying SFMP priors lifts Greedy alone by \textbf{$+20.67\text{ pp}$} to $0.7534$.
+  \item \textbf{Non-Greedy Analytical Scheduling (\texttt{Anal-Lin +SF}):} Adding DAG search, modifier decoupling, and chain cascade propagation lifts HV another \textbf{$+13.09\text{ pp}$} to $0.8842$ ($0.8767$ across full Phase~3D workloads: $0.9578$ Book-Author, $0.7351$ E-Commerce, $0.8930$ Clinical, $0.9210$ Social).
+  \item \textbf{Pre-Trained Neural Zero-Shot (\texttt{ZeroShot +SF}):} Reaches \textbf{$0.8906$ Raw / $0.9204$ SafeGate} across Study splits and \textbf{$0.9003$ mean HV across full Phase~3D workloads} ($0.9375$ Book-Author $+24.2\%$, $0.8634$ E-Commerce $+43.3\%$, $0.8865$ Clinical $+24.0\%$, $0.9139$ Social $+26.7\%$ vs.\ \texttt{Greedy +SF}), outperforming \texttt{Anal-Lin +SF} by $+2.36\text{ pp}$ overall and by \textbf{$+12.83\text{ pp}$} on skewed E-Commerce Orders, while Stage-2 replay fine-tuning (\texttt{FT N=200}) reaches \textbf{$0.8960$ Raw / $0.9271$ SafeGate} across Study splits.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig14_sfmp_symmetry_ablation.pdf}
+  \caption{\textbf{Symmetric Attribution Synthesis (\texttt{30D/20D}, With-SFMP vs.\ No-SFMP).} (a)~8-split HV attribution ladder: symmetric SFMP ($+20.7\text{ pp}$) and analytical DAG search ($+13.1\text{ pp}$) lift Greedy to $0.884$, while \texttt{ZeroShot} ($0.891$) and \texttt{FineTune N=200} ($0.896$) edge ahead and outperform \texttt{Fresh N=800} ($0.881$) and unreplayed \texttt{Adapter N=500} ($0.832$). (b)~Full symmetric $\lambda$-sweep: \texttt{ZeroShot (+SF)} leads \texttt{1e-6}--\texttt{1e-4} (except \texttt{3e-5}), while \texttt{ZeroShot (No-SF)} wins $5/7$ cold $\lambda$ values.}
+  \label{fig:attribution}
+\end{figure*}
+
+\subsection{Symmetric With-SFMP vs.\ Cold No-SFMP Across \texorpdfstring{$\lambda$}{lambda}}
+Table~\ref{tab:lambda_sym} and Fig.~\ref{fig:pareto}--\ref{fig:window} reveal consistent neural gains across both warm-SFMP and cold No-SFMP multi-store regimes:
+\begin{itemize}
+  \item \textbf{Warm-SFMP Balanced \& Low-$\lambda$ Leadership ($\lambda \in [10^{-6}, 10^{-4}]$):} Under \texttt{+SFMP}, \texttt{ZeroShot (+SF)} achieves the lowest aggregate weighted cost across \texttt{1e-6}, \texttt{1e-5}, \texttt{5e-5}, and \texttt{1e-4}: at balanced $\lambda = 5\times 10^{-5}$, \texttt{ZeroShot} scores \textbf{$1{,}193.3\text{ J}$} vs.\ $1{,}378.2\text{ J}$ \texttt{Greedy (+SF)} (\textbf{$+13.4\%$}), $1{,}264.0\text{ J}$ \texttt{Greedy-3Tpl} ($+5.6\%$), and $1{,}403.6\text{ J}$ \texttt{Anal-Lin (+SF)} (\textbf{$+15.0\%$}), hitting within $5\%$ of Oracle on $69.4\%$ of queries vs.\ $52.8\%$ Greedy. At $\lambda = 10^{-6}$, \texttt{ZeroShot} reaches $738.4\text{ J}$ (\textbf{$+30.6\%$} vs.\ Greedy, $+5.5\%$ vs.\ \texttt{Anal+SF}). At $\lambda = 10^{-3}$, \texttt{ZeroShot} beats Greedy by $+3.6\%$ ($7{,}196.1\text{ J}$ vs.\ $7{,}466.6\text{ J}$; $58.3\%$ vs.\ $41.7\%$ within $5\%$ of Oracle). However, \texttt{Anal-Lin (+SF)} is $+9.6\%$ better than Greedy at $\lambda = 10^{-3}$ ($6{,}753.6\text{ J}$, and $6.2\%$ lower cost than \texttt{ZeroShot}), so deterministic analytical planning retains its edge in the I/O-sensitive tail ($\lambda \ge 3\times 10^{-4}$).
+  \item \textbf{Cold No-SFMP Robustness ($\lambda \in [10^{-6}, 10^{-3}]$):} Without SFMP priors, \texttt{ZeroShot (No-SF)} beats \emph{both} \texttt{Greedy (No-SF)} and \texttt{Anal-Lin (No-SF)} on \textbf{$5$ of $7$ $\lambda$ regimes}: e.g., $861.7\text{ J}$ vs.\ $1{,}272.5\text{ J}$ Greedy ($+32.3\%$) and $1{,}130.8\text{ J}$ \texttt{Anal-Lin} ($+23.8\%$) at $\lambda=10^{-5}$, and $6{,}679.4\text{ J}$ vs.\ $7{,}993.1\text{ J}$ Greedy ($+16.4\%$) and $7{,}904.4\text{ J}$ \texttt{Anal-Lin} ($+15.5\%$) at $\lambda=10^{-3}$. The two exceptions are $\lambda = 3\times 10^{-5}$, where \texttt{Anal (No-SF)} edges ahead ($1{,}040.5\text{ J}$ vs.\ $1{,}131.4\text{ J}$), and $\lambda = 10^{-4}$, where \texttt{Greedy (No-SF)} edges ahead by $1.4\%$ ($1{,}883.4\text{ J}$ vs.\ $1{,}910.6\text{ J}$).
+  \item \textbf{\texttt{SafeGate} Strict Safety vs.\ \texttt{SafeGate-SLA}:} Strict Platt \texttt{SafeGate} (\texttt{pSafe50..95}) maintains \textbf{$0.0\%$ strict regression} across all $4$ schemas and all $7$ $\lambda$ values ($66.7\%$--$88.9\%$ fallback at $\lambda = 5\times 10^{-5}$). Enabling \texttt{SafeGate-SLA} (\texttt{scalarPass} override + low-$\lambda$ heuristic routing) delivers $+18.2\%$ ($\lambda=10^{-6}$) and $+9.1\%$ ($\lambda=10^{-5}$) gains with $0.0\%$ strict regression, plus $+15.3\%$ ($\lambda=3\times 10^{-5}$) and $+13.2\%$ ($\lambda=5\times 10^{-5}$) at $2.8\%$ strict regression, but reaches $8.3\%$--$19.4\%$ strict regressions at $\lambda \ge 3\times 10^{-4}$ ($50.0\%$--$61.1\%$ deploy rate)---demonstrating the explicit coverage--safety frontier.
+\end{itemize}
+
+\begin{table*}[t]
+  \centering
+  \caption{Symmetric $4$-schema $\lambda$-sweep ($n=36$ queries/$\lambda$, $252$ evaluations per configuration) under \texttt{+SFMP} and cold \texttt{No-SFMP}. Bold marks the best non-Oracle planner in each SFMP regime (\texttt{+SF} vs.\ \texttt{No-SF} columns). Positive \texttt{vs G/A} values denote $J_\lambda$ savings relative to baseline ($+$ better, $-$ worse).}
+  \label{tab:lambda_sym}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}rccccccccc@{}}
+    \toprule
+    $\lambda$ & \texttt{Greedy+SF} & \texttt{Greedy-3Tpl} & \texttt{Anal+SF} & \textbf{\texttt{ZS+SF}} (\texttt{vs G / A}) & Oracle & \texttt{G(No-SF)} & \texttt{Anal(No-SF)} & \textbf{\texttt{ZS(No-SF)}} (\texttt{vs G / A}) & \texttt{SafeSLA} (\texttt{Regr}) \\
+    \midrule
+    $10^{-6}$ & $1064.2$ & $779.2$ & $781.0$ & $\mathbf{738.4}$ ($\mathbf{+30.6\%}$ / $+5.5\%$) & $697.2$ & $1211.4$ & $790.0$ & $\mathbf{771.7}$ ($+36.3\%$ / $+2.3\%$) & $870.6$ ($0.0\%$) \\
+    $10^{-5}$ & $1121.9$ & $858.8$ & $848.8$ & $\mathbf{838.8}$ ($+25.2\%$ / $+1.2\%$) & $780.6$ & $1272.5$ & $1130.8$ & $\mathbf{861.7}$ ($+32.3\%$ / $+23.8\%$) & $1019.6$ ($0.0\%$) \\
+    $3\times 10^{-5}$ & $1250.1$ & $1078.6$ & $\mathbf{1037.7}$ & $1081.2$ ($+13.5\%$ / $-4.2\%$) & $922.1$ & $1408.2$ & $\mathbf{1040.5}$ & $1131.4$ ($+19.7\%$ / $-8.7\%$) & $1058.4$ ($2.8\%$) \\
+    $5\times 10^{-5}$ & $1378.2$ & $1264.0$ & $1403.6$ & $\mathbf{1193.3}$ ($\mathbf{+13.4\%}$ / $\mathbf{+15.0\%}$) & $1048.9$ & $1544.0$ & $1532.8$ & $\mathbf{1458.8}$ ($+5.5\%$ / $+4.8\%$) & $1196.5$ ($2.8\%$) \\
+    $10^{-4}$ & $1698.7$ & $\mathbf{1547.7}$ & $1769.5$ & $1644.8$ ($+3.2\%$ / $+7.0\%$) & $1349.2$ & $\mathbf{1883.4}$ & $2359.3$ & $1910.6$ ($-1.4\%$ / $+19.0\%$) & $1645.9$ ($5.6\%$) \\
+    $3\times 10^{-4}$ & $2980.4$ & $\mathbf{2615.4}$ & $2850.4$ & $3063.9$ ($-2.8\%$ / $-7.5\%$) & $2307.0$ & $3241.1$ & $3258.8$ & $\mathbf{2913.0}$ ($+10.1\%$ / $+10.6\%$) & $3033.7$ ($8.3\%$) \\
+    $10^{-3}$ & $7466.6$ & $\mathbf{6174.1}$ & $6753.6$ & $7196.1$ ($+3.6\%$ / $-6.6\%$) & $5281.0$ & $7993.1$ & $7904.4$ & $\mathbf{6679.4}$ ($+16.4\%$ / $+15.5\%$) & $7274.9$ ($19.4\%$) \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig7_pareto_fronts_by_schema.pdf}
+  \caption{\textbf{Empirical 2D Workload Pareto Fronts Across 4 Unseen Schemas.} Zero-shot $\lambda$-traversal spans latency and I/O axes well beyond static Greedy ($\star$) and HEFT ($+$) points ($+24.0\%$ to $+43.3\%$ hypervolume over Greedy).}
+  \label{fig:pareto}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig8_greedy_window_and_safegate_decomp.pdf}
+  \caption{\textbf{Greedy Near-Optimal Window, SafeGate Decomposition, and Diversity Audit ($252$ Evaluations).} (a)~Greedy stays within $+5\text{ pp}$ of its $+25.36\%$ minimum on just $6/41$ grid points. (b)~\texttt{SafeGate-SLA} recovers $+18.2\%$ / $+9.1\%$ at low $\lambda$ with $0\%$ strict regression while trading mid-/high-$\lambda$ safety via \texttt{scalarPass}. (c)~Oracle/learned front sizes ($2.08$ distinct \texttt{SafeGate-SLA} points/q vs.\ $1.03$ \texttt{SafeGate (strict)}).}
+  \label{fig:window}
+\end{figure*}
+
+\subsection{Homogeneous Single-Store SQLite Evaluation}
+\label{sec:sqlite}
+To test zero-shot transfer outside our multi-store simulator, we evaluate all planners unmodified against GraphQL and GraphQL+DataLoader on an $85.9\text{k}$-row local SQLite benchmark ($400$ publishers, $3{,}000$ authors, $15{,}000$ books, $60{,}000$ reviews, $7{,}500$ readers; $10$ queries \texttt{Q1--Q10} with exact output parity verified across every baseline, at $0\text{ ms}$ and $2\text{ ms}$ simulated DB RTT; Table~\ref{tab:sqlite}). At $2\text{ ms}$ RTT, warm zero-shot \texttt{CounterfactualNet Raw (+SFMP)} simultaneously outperforms \texttt{SpanQL Greedy (+SFMP)} on \emph{both} latency ($329.40\text{ ms}$ vs.\ $341.95\text{ ms}$, $-3.7\%$) and DB~I/O ($4.73\text{ MB}$ vs.\ $4.85\text{ MB}$, $-2.5\%$; $41{,}145$ vs.\ $42{,}420$ rows), while \texttt{SafeGate (+SFMP, Warm)} matches Greedy's exact I/O (\texttt{17/34} pruned, $4.85\text{ MB}$) at lower $2\text{ ms}$ latency ($326.04\text{ ms}$) and avoids \texttt{Analytical-Linear (+SFMP, Warm)}'s $450.71\text{ ms}$ miss. Without SFMP priors, \texttt{Analytical-Linear (No-SFMP, Cold)} catastrophically over-fetches ($781.12\text{ ms}$ / $27.70\text{ MB}$ at $0\text{ ms}$; $894.23\text{ ms}$ at $2\text{ ms}$), whereas zero-shot \texttt{CounterfactualNet Raw (No-SFMP, Cold)} generalizes cleanly ($161.44\text{ ms}$ / $5.05\text{ MB}$ at $0\text{ ms}$; $286.01\text{ ms}$ at $2\text{ ms}$). Finally, on an auxiliary wide-parent $1{:}N$ SQLite check ($1{,}850\text{ B}$ \texttt{organization} rows joining $10$ \texttt{project} rows per parent, $\lambda=5\times 10^{-4}$), Greedy still selects \texttt{PRUNE\_JOIN} ($15.88\text{ ms}$, $1{,}143.0\text{ KB}$, $1$ SQL query), whereas both \texttt{Analytical-Linear} ($8.86\text{ ms}$) and zero-shot \texttt{CounterfactualNet} ($9.11\text{ ms}$) switch to \texttt{SPECULATE\_PARALLEL}, slashing DB~I/O by \textbf{$4.5\times$} ($254.0\text{ KB}$) and latency by \textbf{$1.74\times$--$1.79\times$} with exact result parity.
+
+\begin{table}[t]
+  \centering
+  \caption{Large SQLite benchmark ($85.9\text{k}$ rows, \texttt{Q1--Q10} totals, exact parity verified vs.\ DataLoader).}
+  \label{tab:sqlite}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Planner & $0\text{ ms}$ Mean & $2\text{ ms}$ Mean & SQL Qs & DB (MB) & Rows & Pruned \\
+    \midrule
+    GraphQL (Vanilla)                 & $577.67$ & ---      & $21{,}113$ & $2.82$ & $32{,}204$ & --- \\
+    GraphQL + DataLoader              & $274.32$ & $534.47$ & $58$       & $3.54$ & $40{,}167$ & --- \\
+    SpanQL Greedy (+SFMP)             & $\mathbf{143.39}$ & $341.95$ & $33$       & $4.85$ & $42{,}420$ & $17/34$ \\
+    \texttt{Anal-Lin (+SFMP, Warm)}   & $162.56$ & $450.71$ & $35$       & $4.73$ & $41{,}145$ & $16/34$ \\
+    \texttt{Anal-Lin (No-SFMP, Cold)} & $781.12$ & $894.23$ & $35$       & $27.70$& $288{,}525$& $11/34$ \\
+    \texttt{CFNet Raw (+SFMP, Warm)}  & $164.61$ & $329.40$ & $40$       & $\mathbf{4.73}$ & $\mathbf{41{,}145}$ & $16/34$ \\
+    \texttt{CFNet Raw (No-SFMP, Cold)}& $161.44$ & $\mathbf{286.01}$ & $32$       & $5.05$ & $44{,}104$ & $16/34$ \\
+    \texttt{CFNet SafeGate (+SF, Warm)}& $151.08$ & $326.04$ & $33$       & $4.85$ & $42{,}420$ & $17/34$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{H1--H4 Diagnostics, Shift Robustness, and Operator Shift}
+In \texttt{Phase 1} (Book-Author \texttt{poolCap}=2, Fig.~\ref{fig:h1h4}), online co-variation infers \texttt{publisher$\sim$author=true}, \texttt{book$\sim$reader=false}, and \texttt{publisher$\sim$review=true} without store tags. Across the four pre-registered hypotheses, \texttt{CounterfactualCostNet} narrows \textbf{H2} $1{:}N$ join latency MAPE ($38.4\%$ vs.\ $50.3\%$ \texttt{Anal-Lin}, $49.2\%$ \texttt{Anal-NonLin}), wins \textbf{H1} DB-I/O MAPE ($24.2\%$ vs.\ $40.8\%$, matching Oracle I/O $181.4$ vs.\ $179.0\text{ KB}$), and matches Oracle latency closely on \textbf{H4} cache coupling ($87.76$ vs.\ $87.31\text{ ms}$ Oracle, $12.7\%$ MAPE; $250.5$ vs.\ $253.1\text{ KB}$ Oracle I/O), whereas analytical models hold lower H1 ($1.8\%$--$2.2\%$) and H3 ($26.5\%$--$26.9\%$) latency MAPE. Across $1\times\to 8\times$ distribution shifts (\texttt{Exp 3B}, Fig.~\ref{fig:shifts}a), \texttt{Guarded ZeroShot} ($83\%$ OOD abstain) tracks Oracle within $0.3\%$--$2.5\%$ latency ($275.1$ vs.\ $273.1\text{ ms}$ at $4\times$; $474.2$ vs.\ $472.6\text{ ms}$ at $8\times$) and prevents unguarded tail I/O spikes ($196.9\text{ KB}$ guarded vs.\ $1{,}163.9\text{ KB}$ raw at $8\times$). On \texttt{Exp 3C} (CEL/range shift, Fig.~\ref{fig:shifts}b), both \texttt{Eq-Only} ($57.9\text{ ms}$) and \texttt{Full} ($59.8\text{ ms}$) outperform \texttt{Anal-Lin (+SF)} ($69.9\text{ ms}$) by $14.4\%$--$17.2\%$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig5_phase3_shifts_and_uncertainty.pdf}
+  \caption{\textbf{Shift Robustness and Uncertainty Abstention (\texttt{Exp 2A, 3B, 3C}).} (a)~Guarded zero-shot tracks Oracle across $1\times\to 8\times$ shift ($196.9\text{ KB}$ guarded vs.\ $1{,}163.9\text{ KB}$ raw at $8\times$). (b)~Neural planners beat \texttt{Anal-Lin (+SF)} on CEL/range queries ($57.9$--$59.8\text{ ms}$ vs.\ $69.9\text{ ms}$). (c)~Mahalanobis gating reaches $0.0\%$ false / $100.0\%$ OOD abstention.}
+  \label{fig:shifts}
+\end{figure*}
+
+% ==============================================================================
+\section{Study A: Isolated Per-Schema Training, Lifecycle, and Counterfactual Density}
+\label{sec:studyA}
+
+\subsection{Per-Schema Budget Sweep (\texorpdfstring{$N_{\text{train}} \in \{20,\dots,800\}$}{Ntrain in 20..800})}
+Under sparse single-shot production logs ($4\text{ plans} \times 1\text{ iter/query}$, $3.85$--$4.00\text{ cfPairs/q}$), we train fresh models from scratch across eight held-out splits (\texttt{template\_split}: unseen \texttt{W4,W7,W8}; \texttt{filter\_split}: unseen upper constants across \texttt{W1}--\texttt{W9}). As shown in Fig.~\ref{fig:sweep} and Table~\ref{tab:studyA_dense}:
+\begin{itemize}
+  \item \textbf{\texttt{ZeroShot} Outperforms \texttt{Fresh N=800} Overall and on Template Generalization:} Multi-schema \texttt{ZeroShot ($N=0$)} averages \textbf{$0.8906$ Raw / $0.9204$ SafeGate HV}, outperforming \texttt{Fresh N=800} ($0.8807$ Raw / $0.9160$ SafeGate), particularly on structurally unseen \texttt{template\_split} workloads ($0.8880$ vs.\ $0.8599$ Raw; e.g., Book-Author $0.9910$ vs.\ $0.8819$, Social $0.8617$ vs.\ $0.7954$).
+  \item \textbf{Single-Shot Instability Past $N=100$:} Sparse $4\times 1$ per-schema training peaks at $N=100$ ($0.9307$ Raw / $0.9284$ SafeGate) before degrading to $0.8807$ Raw at $N=800$ with $11.1\%$ SafeGate regressions on $4/8$ splits ($11.1\%$--$33.3\%$ raw regressions on $6/8$ splits). Full $N=500$ cold-start cost ($19.39\text{ s}$ collection + $3.93\text{ s}$ GPU / $1.65\text{ s}$ CPU training) completes in $23.32\text{ s}$ GPU / $21.04\text{ s}$ CPU (Table~\ref{tab:coldstart}).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig9_training_budget_sweep.pdf}
+  \caption{\textbf{Study A Sparse Per-Schema Budget Sweep ($N_{\text{train}} \in [20, 800]$).} (a)~Template-split variance and degradation past $N=100$ under sparse $4\times 1$ timing jitter. (b)~Filter-split SafeGate HV across all budgets relative to \texttt{ZeroShot ($N=0$, diamonds)}.}
+  \label{fig:sweep}
+\end{figure*}
+
+\subsection{Live Lifecycle Under Infrastructure Drift (\texorpdfstring{$t = 0 \to 1200$}{t = 0 to 1200})}
+Simulating continuous single-schema collection from cold start ($t=0$), retraining ($t=50, 200, 500$), abrupt $t=1000$ pool/HTTP drift, ADWIN detection, and $100$-query retraining (Fig.~\ref{fig:lifecycle}), ADWIN detects drift rapidly within \textbf{$4$--$7$ queries} across all $4$ schemas (\texttt{Book-Author} $4$, \texttt{E-Commerce} $4$, \texttt{Clinical} $7$, \texttt{Social} $6$). Online fresh retraining restores post-drift HV across all $4$ schemas by $t=1100$ ($0.778$--$0.855$), though sparse pre-drift checkpoints ($t=200..500$) still incur $4.8\%$--$11.1\%$ strict regressions across all $4$ schemas---reinforcing why initial deployment should begin with pre-trained zero-shot weights rather than un-bootstrapped local logs.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../plots/fig10_deployment_lifecycle.pdf}
+  \caption{\textbf{Deployment Lifecycle Simulation Across 4 Schemas ($t=0 \to 1200$).} ADWIN detects $t=1000$ pool/HTTP drift within $4$--$7$ queries and online $100$-query retraining restores post-drift HV across all $4$ schemas ($0.778$--$0.855$ at $t=1100$).}
+  \label{fig:lifecycle}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{$N=500$ Book-Author cold-start compute cost ($11{,}656$ params).}
+  \label{tab:coldstart}
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Cold-Start Component & GPU (CUDA) & CPU-Only \\
+    \midrule
+    Trace collection ($N=500$ real queries) & $19{,}387.5\text{ ms}$ & $19{,}387.5\text{ ms}$ \\
+    Feature collation & $12.50\text{ ms}$ & $7.31\text{ ms}$ \\
+    Model training (30 epochs) & $3{,}469.61\text{ ms}$ & $1{,}401.68\text{ ms}$ \\
+    \texttt{DomHead} + SNGP calibration & $367.70\text{ ms}$ & $154.87\text{ ms}$ \\
+    SafeGate tuning & $72.15\text{ ms}$ & $77.56\text{ ms}$ \\
+    \midrule
+    \textbf{Total cold-start cost ($N=500$)} & \textbf{23.32 s} & \textbf{21.04 s} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Counterfactual Density vs.\ Structural Diversity (\texorpdfstring{$16 \times 3$ vs.\ $4 \times 1$}{16x3 vs. 4x1})}
+\label{sec:dense}
+To separate within-query counterfactual density from cross-schema structural diversity, we collect a dense counterfactual dataset ($N=100$ queries/split, up to $16$ plans $\times 3$ iters $= 2{,}952$--$3{,}576$ real executions/split, $96.2$--$308.5\text{ s}$ collection, $3.38$--$5.61\text{ s}$ training, raising density $6.5\times$ from $3.90$ to $25.19\text{ cfPairs/q}$). Table~\ref{tab:studyA_dense} and Fig.~\ref{fig:dense} uncover a crisp split-regime dichotomy:
+\begin{itemize}
+  \item \textbf{Filter Splits (Density Unlocks Target Calibration):} On seen-template \texttt{filter\_split} workloads, raising counterfactual density lifts mean Raw HV from $0.9015 \to \mathbf{0.9195}$ ($+1.80\text{ pp}$), \textbf{beating \texttt{ZeroShot} ($0.8932$)} with strong gains on \texttt{Clinical filt} ($0.8209 \to 0.9239$, $+10.3\text{ pp}$), \texttt{Book-Author filt} ($0.8898 \to 0.9311$, $+4.1\text{ pp}$), and \texttt{Social filt} ($0.9399 \to 0.9515$).
+  \item \textbf{Template Splits (Bounded by Structural Diversity):} On unseen \texttt{template\_split} structures, $N=100$ dense local sampling reaches only $0.8511$ Raw / $0.9233$ SafeGate HV (trailing \texttt{ZeroShot} $0.8880$ Raw / $0.9520$ SafeGate), because $6$ local templates cannot substitute for $220$-schema structural pre-training. Across all $8$ splits, Dense averages $0.8853$ Raw HV (with $0.0\%$ SafeGate regression on $7/8$ splits; $22.2\%$ on \texttt{Social tmpl}), showing that dense within-query sampling solves constant calibration once templates are seen, while cross-schema pre-training remains essential for unseen structures.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig13_dense_counterfactual_ablation.pdf}
+  \caption{\textbf{Dense Counterfactual Ablation ($16\times 3$ vs.\ Sparse $4\times 1$ and ZeroShot).} (a)~Per-split SafeGate HV ($0.0\%$ strict regression on $7/8$ dense splits; $+3.8\text{ pp}$ Safe / $+10.3\text{ pp}$ Raw on Clinical \texttt{filt}). (b)~Mean HV across $8$ splits ($0.881 \to 0.885$ Raw vs.\ $0.891$ \texttt{ZeroShot}).}
+  \label{fig:dense}
+\end{figure*}
+
+\begin{table*}[t]
+  \centering
+  \caption{Dense counterfactual ablation ($N=100$, $16\times 3$) vs.\ Sparse $N=800$, \texttt{Anal-Lin (+SF)}, and \texttt{ZeroShot ($N=0$)}.}
+  \label{tab:studyA_dense}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    Schema & Split & \texttt{Anal+SF} & \texttt{ZeroShot} Raw / Safe & \texttt{Sparse N=800} Raw / Safe & \texttt{Dense 16$\times$3} Raw / Safe & $\Delta$ Dense$-$Sp800 (Raw) \\
+    \midrule
+    Book-Author & \texttt{tmpl} & $0.9366$ & $\mathbf{0.9910} / \mathbf{0.9616}$ & $0.8819 / 0.9279$ & $0.8660 / 0.9438$ ($0\%@78\%$) & $-1.6\text{ pp}$ \\
+    Book-Author & \texttt{filt} & $0.9169$ & $0.8660 / 0.8686$ & $0.8898 / 0.8960$ & $\mathbf{0.9311} / \mathbf{0.9089}$ ($0\%@44\%$) & $+4.1\text{ pp}$ \\
+    E-Commerce  & \texttt{tmpl} & $0.8998$ & $0.8003 / \mathbf{0.9563}$ & $0.9008 / 0.9411$ & $\mathbf{0.9643} / 0.9358$ ($0\%@33\%$) & $+6.4\text{ pp}$ \\
+    E-Commerce  & \texttt{filt} & $0.9026$ & $0.8664 / 0.9318$ & $\mathbf{0.9553} / \mathbf{0.9380}$ & $0.8715 / 0.8824$ ($0\%@22\%$) & $-8.4\text{ pp}$ \\
+    Clinical    & \texttt{tmpl} & $0.7882$ & $\mathbf{0.8990} / \mathbf{0.9803}$ & $0.8616 / 0.9702$ & $0.8343 / 0.9412$ ($0\%@0\%$) & $-2.7\text{ pp}$ \\
+    Clinical    & \texttt{filt} & $0.8995$ & $\mathbf{0.9252} / 0.8875$ & $0.8209 / 0.8637$ & $0.9239 / \mathbf{0.9017}$ ($0\%@11\%$) & $\mathbf{+10.3\text{ pp}}$ \\
+    Social      & \texttt{tmpl} & $0.7962$ & $\mathbf{0.8617} / \mathbf{0.9097}$ & $0.7954 / 0.9042$ & $0.7397 / 0.8724$ ($22\%@67\%$) & $-5.6\text{ pp}$ \\
+    Social      & \texttt{filt} & $0.9340$ & $0.9151 / 0.8675$ & $0.9399 / \mathbf{0.8870}$ & $\mathbf{0.9515} / 0.8542$ ($0\%@22\%$) & $+1.2\text{ pp}$ \\
+    \midrule
+    \multicolumn{2}{l}{\textbf{8-Split Mean}} & $0.8842$ & $\mathbf{0.8906} / \mathbf{0.9204}$ & $0.8807 / 0.9160$ & $0.8853 / 0.9051$ ($0\%$ regr $7/8$) & $+0.5\text{ pp}$ ($+1.8\text{ pp}$ \texttt{filt}) \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+% ==============================================================================
+\section{Study B: Replay Fine-Tuning, Unreplayed Adapters, and Gap Correlations}
+\label{sec:studyB}
+
+Fig.~\ref{fig:finetune} and Table~\ref{tab:finetune} compare two low-cost adaptation mechanisms atop \texttt{ZeroShot ($N=0$)} over sparse single-shot logs ($3.85$--$4.00\text{ cfPairs/q}$): \textbf{Stage-2 replay-stabilized trunk fine-tuning (\texttt{FT})} ($\text{lr}=5\times 10^{-4}$, frozen \texttt{DomHead}, $N\in [5,200]$) vs.\ \textbf{unreplayed $325$-param \texttt{PerSchemaAdapter}s} ($\text{lr}=2.5\times 10^{-3}$, $N\in [5,500]$).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig11_transfer_gap_closure.pdf}
+  \caption{\textbf{Replay Fine-Tuning Curves ($N_{\text{fine}} \in [0, 200]$ vs.\ Fresh $N=800$).} Replay-stabilized trunk updates reach $0.8960$ Raw / $0.9271$ SafeGate mean HV at $N=200$ (lifting Clinical \texttt{tmpl} by $+5.7\text{ pp}$ Raw and Book-Author \texttt{filt} by $+7.3\text{ pp}$ at $N=50$).}
+  \label{fig:finetune}
+\end{figure*}
+
+\begin{table*}[t]
+  \centering
+  \caption{Study B comparison: Replay \texttt{FT} ($N=200$, best peak $N^*$) vs.\ Unreplayed $325$-param \texttt{Adapter} ($N=500$, best peak) and \texttt{ZeroShot}.}
+  \label{tab:finetune}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    Schema & Split & \texttt{ZeroShot (N=0)} Raw / Safe & Best \texttt{FT} Raw ($N^*$) & \texttt{FT N=200} Raw / Safe & Best \texttt{Adp} Raw ($N^*$) & \texttt{Adp N=500} Raw / Safe \\
+    \midrule
+    Book-Author & \texttt{tmpl} & $\mathbf{0.9910} / \mathbf{0.9616}$ & $\mathbf{0.9910}$ ($5$--$200$) & $\mathbf{0.9910} / \mathbf{0.9616}$ & $0.9910$ ($0$) & $0.5727 / 0.6544$ \\
+    Book-Author & \texttt{filt} & $0.8660 / 0.8686$ & $0.9393$ ($50$) & $0.8649 / 0.9284$ & $\mathbf{0.9452}$ ($200$) & $0.7948 / 0.7988$ \\
+    E-Commerce  & \texttt{tmpl} & $0.8003 / \mathbf{0.9563}$ & $0.8008$ ($100$) & $0.7889 / 0.9423$ & $\mathbf{0.8995}$ ($200$) & $0.8937 / 0.9246$ \\
+    E-Commerce  & \texttt{filt} & $0.8664 / 0.9318$ & $0.8771$ ($100$) & $0.8630 / 0.9318$ & $\mathbf{0.9584}$ ($200$) & $0.8816 / 0.9189$ \\
+    Clinical    & \texttt{tmpl} & $0.8990 / \mathbf{0.9803}$ & $\mathbf{0.9555}$ ($200$) & $\mathbf{0.9555} / \mathbf{0.9803}$ & $0.9321$ ($200$) & $0.8959 / 0.9632$ \\
+    Clinical    & \texttt{filt} & $0.9252 / 0.8875$ & $\mathbf{0.9264}$ ($25$) & $\mathbf{0.9264} / \mathbf{0.8955}$ & $0.9252$ ($0$) & $0.7958 / 0.8523$ \\
+    Social      & \texttt{tmpl} & $0.8617 / 0.9097$ & $0.8632$ ($10$) & $0.8617 / 0.9097$ & $\mathbf{0.9500}$ ($200$) & $0.8479 / \mathbf{0.9123}$ \\
+    Social      & \texttt{filt} & $0.9151 / \mathbf{0.8675}$ & $0.9174$ ($100$) & $0.9162 / \mathbf{0.8675}$ & $\mathbf{0.9718}$ ($500$) & $\mathbf{0.9718} / 0.8633$ \\
+    \midrule
+    \multicolumn{2}{l}{\textbf{8-Split Mean}} & $0.8906 / 0.9204$ & --- & $\mathbf{0.8960} / \mathbf{0.9271}$ & $0.9289$ ($N=200$) & $0.8318 / 0.8610$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\paragraph{Unreplayed Adapters Overfit Past $N=200$ ($5/8$ Raw / $7/8$ SafeGate Losses vs.\ ZeroShot at $N=500$).}
+Although compact bottleneck adapters peak strongly with moderate local data ($0.9289$ Raw / $0.9144$ SafeGate at $N=200$), training them without Stage-2 multi-schema replay past $N=200$ causes sharp overfitting: mean Raw HV plunges from $0.8906 \to 0.8318$ ($0.8610$ SafeGate) at $N=500$, trailing \texttt{ZeroShot} on \textbf{$5/8$ Raw splits} (and $7/8$ SafeGate splits; e.g., \texttt{Book-Author tmpl} $0.9910 \to 0.5727$ Raw, \texttt{Clinical filt} $0.9252 \to 0.7958$ Raw). Two mechanisms explain this failure: (i)~\emph{absence of multi-schema replay} leaves adapter updates unanchored against single-shot execution jitter ($\sim 3.9\text{ cfPairs/q}$), and (ii)~even with identity-centered L2 regularization (\texttt{weight\_decay}=$2\times 10^{-2}$), moving scaling/residual weights away from identity requires a $5\times$ higher learning rate ($\text{lr}=2.5\times 10^{-3}$ vs.\ $5\times 10^{-4}$ for trunk \texttt{FT}), amplifying step-level variance once single-shot noise accumulates. By contrast, Stage-2 replay stabilization in \texttt{FT} raises mean HV smoothly to \textbf{$0.8960$ Raw / $0.9271$ SafeGate} at $N=200$ (lifting \texttt{Clinical tmpl} $+5.65\text{ pp}$ Raw and \texttt{Book-Author filt} $+7.33\text{ pp}$ at $N=50$).
+
+\paragraph{Transfer Gap Correlations ($n=8$ Splits).}
+Across the $8$ splits (Fig.~\ref{fig:gapcorr}, Table~\ref{tab:gapcorr}), the residual transfer-vs-fresh gap ($\text{Fresh800}-\text{ZeroShot}$) correlates most strongly with \textbf{Structural Mismatch (SNGP Distance)} ($r = \mathbf{-0.7355}$, $R^2 = 0.541$) and \textbf{\texttt{DomHead} Calibration Error} ($r = +0.6554$, $R^2 = 0.430$), ahead of Latency MAPE ($r = -0.3320$) and Selectivity/Width MAPE ($r = -0.3176$). With $n=8$ splits and no formal hypothesis test, these associations remain correlational; schemas whose prototype embeddings lie further from Stage-1 training manifolds (\texttt{Clinical}) penalize isolated from-scratch learners relative to multi-schema pre-training.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../plots/fig12_transfer_gap_decomposition.pdf}
+  \caption{\textbf{Transfer Gap Correlations ($n=8$ Evaluations).} Structural prototype mismatch ($r = -0.736$) and \texttt{DomHead} calibration error ($r = +0.655$) show the strongest associations with $\text{Fresh800}-\text{ZeroShot}$ HV gap.}
+  \label{fig:gapcorr}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{Diagnostics vs.\ transfer gap ($\text{Fresh800} - \text{ZeroShot}$) on $n=8$ splits.}
+  \label{tab:gapcorr}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Schema (Split) & Gap & SNGP Dist & Lat MAPE & Sel$\times$Width MAPE \\
+    \midrule
+    Book-Author (\texttt{tmpl}) & $-0.1091$ & $0.2458$ & $9.62\%$ & $22.78\%$ \\
+    Book-Author (\texttt{filt}) & $+0.0238$ & $0.2366$ & $27.37\%$ & $123.57\%$ \\
+    E-Commerce (\texttt{tmpl}) & $+0.1005$ & $0.2064$ & $10.38\%$ & $39.70\%$ \\
+    E-Commerce (\texttt{filt}) & $+0.0889$ & $0.2111$ & $23.61\%$ & $144.36\%$ \\
+    Clinical (\texttt{tmpl}) & $-0.0374$ & $\mathbf{0.2926}$ & $47.29\%$ & $60.26\%$ \\
+    Clinical (\texttt{filt}) & $-0.1043$ & $\mathbf{0.2672}$ & $39.85\%$ & $522.84\%$ \\
+    Social (\texttt{tmpl}) & $-0.0663$ & $0.2465$ & $62.66\%$ & $42.85\%$ \\
+    Social (\texttt{filt}) & $+0.0248$ & $0.2172$ & $45.53\%$ & $86.35\%$ \\
+    \midrule
+    \textbf{Pearson $r$ ($n=8$)} & --- & $\mathbf{-0.7355}$ & $-0.3320$ & $-0.3176$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Practical Deployment Policy \& Limitations}
+\label{sec:guidance}
+
+Synthesizing the symmetric attribution audit, SQLite single-store verification, and Studies A--B produces a clear operational hierarchy (Table~\ref{tab:guidance}):
+\begin{enumerate}
+  \item \textbf{First Priority --- Symmetric SFMP + Non-Greedy Analytical Planning:} Enabling SFMP priors and depth-$3+$ cascaded non-greedy search achieves $0.8767$--$0.8842$ mean HV with zero ML infrastructure or calibration risk.
+  \item \textbf{Second Priority --- Pre-Trained Zero-Shot Neural Layer + Strict Platt Gating:} Deploy \texttt{CounterfactualCostNet} whenever non-linear multi-store contention, skewed E-Commerce workloads ($+12.83\text{ pp}$ HV over \texttt{Anal+SF}), balanced/low-$\lambda$ multi-store workloads ($+15.0\%$ over \texttt{Anal+SF} at $5\times 10^{-5}$), cold \texttt{No-SFMP} deployments (wins $5/7$ $\lambda$ regimes), or single-store $1{:}N$ I/O reductions ($4.5\times$) apply---protected by Mahalanobis OOD abstention and strict Platt \texttt{SafeGate} ($0.0\%$ strict regression across all $\lambda$).
+  \item \textbf{Targeted Replay Adaptation / Dense Filter Calibration:} Use Stage-2 replay-stabilized \texttt{FT} ($N=50$--$200$, lifting mean HV to $0.8960$ Raw / $0.9271$ Safe) or dense $16\times 3$ local collection ($N=100$) when specializing filter constants on known templates ($0.9195$ Raw HV)---never deploy unreplayed sparse adapters beyond early steps.
+\end{enumerate}
+
+\begin{table*}[t]
+  \centering
+  \caption{Evidence-grounded deployment hierarchy from symmetric attribution, SQLite, and Studies A--B.}
+  \label{tab:guidance}
+  \small
+  \begin{tabular}{@{}p{3.5cm} p{4.3cm} p{4.8cm} p{2.9cm}@{}}
+    \toprule
+    Scenario & Recommended Policy & Verified Evidence & Overhead \\
+    \midrule
+    Baseline deterministic gateway & \textbf{\texttt{Anal-Lin (+SF)}} & $0.8767$--$0.8842$ mean HV without ML weights & $0$ traces; deterministic \\
+    Multi-store / skewed schemas & \textbf{\texttt{ZeroShot (+SF)} + SafeGate} & $0.9003$ Phase~3D HV ($+12.8\text{ pp}$ E-Commerce over \texttt{Anal+SF}; $+15.0\%$ at $5\times 10^{-5}$); $0\%$ regr strict & $0$ target traces; $0.13\text{ ms}$ infer \\
+    Cold start without SFMP & \textbf{\texttt{ZeroShot (No-SF)}} & Wins $5/7$ $\lambda$ values ($+23.8\%$ vs.\ Anal at $10^{-5}$); avoids SQLite \texttt{Anal} $27.7\text{ MB}$ blowup & $0$ target traces; Mahalanobis \\
+    Seen-template tuning & \textbf{Replay \texttt{FT} ($N\le 200$) or Dense $16\times 3$} & Replay \texttt{FT}: $0.8960$ Raw / $0.9271$ Safe; Dense \texttt{filt}: $0.9195$ Raw (vs.\ $0.8932$ \texttt{ZS}) & $3.4$--$5.6\text{ s}$ (\texttt{Dense} train) \\
+    Abrupt pool/latency drift & \textbf{Mahalanobis + \texttt{SW-UCB} + ADWIN} & $100\%$ OOD abstain ($0\%$ false); \texttt{SW-UCB} $128.8\text{ ms}$ post-drift; ADWIN $4$--$7\text{ q}$ ($4/4$) & Negligible ($<0.02\text{ ms}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Limitations.}
+First, our evaluation runs on local multi-store and SQLite testbeds rather than geo-distributed cloud clusters. Second, literal values in custom resolvers with arbitrary opaque UDF logic remain unmodeled unless reflected in SFMP or online EWMA telemetry. Third, Stage-2 real calibration uses $32$ query groups; expanding multi-schema real counterfactual corpora and integrating H1-aware contention features into \texttt{DomHead} may further narrow mid-/high-$\lambda$ strict gating fallback and close the remaining mid-/high-$\lambda$ \texttt{SafeGate-SLA} regression gap.
+
+% ==============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Rigorous symmetric attribution and physical cost alignment clarify both what prior symmetry fixes and what neural planning genuinely adds in API gateway optimization. Supplying identical SFMP priors, decoupling DB pushdown from post-fetch modifiers, and propagating multi-hop join cascades lifts deterministic \texttt{Analytical-Linear (+SF)} to $0.8767$--$0.8842$ mean Pareto hypervolume. Beyond analytical baselines, our pre-trained \texttt{CounterfactualCostNet} achieves $0.9003$ Phase~3D hypervolume ($+12.83\text{ pp}$ on skewed E-Commerce, $+15.0\%$ vs.\ Analytical at balanced $\lambda=5\times 10^{-5}$), beats cold \texttt{No-SFMP} baselines on $5/7$ $\lambda$ regimes, and transfers zero-shot to $85.9\text{k}$-row single-store SQLite ($2\text{ ms}$ RTT) beating Greedy on both latency and DB~I/O while cutting wide-parent $1{:}N$ I/O $4.5\times$---all within $0.077\text{ ms}$ hit / $0.341\text{ ms}$ miss gateway planning, with strict Platt \texttt{SafeGate} preserving $0.0\%$ strict regression across all $\lambda$. Finally, Study A--B ablations reveal that dense local sampling ($16\times 3$) improves constant calibration on seen templates ($0.9195$ Raw HV) while unseen query templates still require cross-schema structural pre-training and Stage-2 replay stabilization ($0.8960$ Raw / $0.9271$ SafeGate at $N=200$).
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+% ==============================================================================
+\appendix
+\section{H1--H4 Diagnostic Breakdown}
+\label{app:h1h4}
+On held-out Book-Author (\texttt{poolCap}=2, Fig.~\ref{fig:h1h4}), online residual co-variation recovers \texttt{publisher$\sim$author=true}, \texttt{book$\sim$reader=false}, and \texttt{publisher$\sim$review=true} without store tags ($3/3$ accurate across the three targeted diagnostic pairs spanning one shared SQLite pool pair and two distinct-store pairs; exhaustive all-pairs confusion matrices remain future work). Across all four pre-registered hypotheses: \texttt{CounterfactualCostNet} narrows \textbf{H2} $1{:}N$ join latency MAPE ($38.4\%$ vs.\ $50.3\%$ \texttt{Anal-Lin} and $49.2\%$ \texttt{Anal-NonLin}), wins \textbf{H1} DB-I/O MAPE ($24.2\%$ vs.\ $40.8\%$, matching Oracle I/O $181.4$ vs.\ $179.0\text{ KB}$), and closely matches Oracle on \textbf{H4} cache coupling ($87.76$ vs.\ $87.31\text{ ms}$, $12.7\%$ MAPE; $250.5$ vs.\ $253.1\text{ KB}$ Oracle I/O), whereas analytical models hold lower \textbf{H1} ($1.8\%$--$2.2\%$ vs.\ $18.2\%$ neural) and \textbf{H3} filter-correlation ($26.5\%$--$26.9\%$ vs.\ $36.4\%$ neural latency; $157\%$ vs.\ $265\%$ bytes) error---confirming honestly that H3 yields no neural advantage under symmetric SFMP and decoupled modifiers. On extreme Clinical H1 (\texttt{poolCap}=1), \texttt{Anal-Lin} leads \texttt{W6} ($8.4\%$ vs.\ $13.5\%$ neural) and \texttt{W9} ($3.0\%$ vs.\ $29.6\%$).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig2_phase1_h1_h4_diagnostics.pdf}
+  \caption{\textbf{H1--H4 Diagnostic Decomposition (\texttt{Phase 1}).} (a)~MAPE across H1--H4 (\texttt{CounterfactualNet} reduces H2 latency MAPE to $38.4\%$ and wins H1 I/O MAPE at $24.2\%$; analytical baselines lead H1/H3 latency). (b)~Execution latency across hypothesis slices. (c)~Held-out extreme pool contention (\texttt{poolCap}=1).}
+  \label{fig:h1h4}
+\end{figure*}
+
+\section{Balanced SLA Coordinate Audit and Sim-to-Real Fidelity}
+\label{app:balanced}
+On \texttt{Exp 3A} at balanced $\lambda = 5\times 10^{-5}$ alone (Fig.~\ref{fig:zeroshot_bal}), \texttt{ZeroShot (+SF)} achieves lowest DB~I/O on Book-Author ($579.2$ vs.\ $760.8\text{ KB}$ Greedy) and cuts latency on Clinical ($246.5$ vs.\ $334.9\text{ ms}$ Greedy) and Social ($274.2$ vs.\ $331.9\text{ ms}$ Greedy and $449.0\text{ ms}$ \texttt{Anal-Lin +SF}). Across $200$ real University \& Logistics runs, Stage-1 simulator bias measured $-20.63\%$ latency MAE ($4.600\text{ ms}$) and $+223.90\%$ entity-level byte bias ($128.57\text{ KB}$ MAE), which Stage-2 fine-tuning corrected across $1{,}620$ real counterfactual pairs ($\text{real\_val } 3.5231 \to 2.3685$).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../plots/fig4_phase3_zeroshot_transfer.pdf}
+  \caption{\textbf{Cross-Schema Balanced vs.\ Policy-Selected Trade-Off Coordinates (\texttt{Exp 3A}).} Latency across $4$ unseen schemas and normalized coordinates relative to Greedy(+SF) ($1.0\times, 1.0\times$).}
+  \label{fig:zeroshot_bal}
+\end{figure*}
+
+\end{document}
