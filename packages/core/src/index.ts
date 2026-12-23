@@ -50,6 +50,7 @@ export type { HydratorOptions, ResolverFileMap } from './planner/schema-hydrator
 export { QueryPlanner } from './planner/query-planner.js';
 export type { QueryPlannerOptions } from './planner/query-planner.js';
 export type { ExecutionPlan, ExecutionNode } from './planner/types.js';
+export * from './planner/non-greedy/index.js';
 
 // Selectivity layer – selectivity factor calculation & strategy registry
 export {
