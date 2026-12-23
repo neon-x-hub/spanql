@@ -1,0 +1,444 @@
+{
+  "stage2AllPairs": {
+    "n": 6216,
+    "posStrictPct": 30.16,
+    "posNoLossOrStrictPct": 33.8,
+    "rocAucStrict": 0.6803,
+    "rocAucNoLossOrStrict": 0.6844,
+    "eceStrict": 0.171,
+    "eceNoLossOrStrict": 0.1462,
+    "reliabilityBins": [
+      {
+        "bin": "[0.0,0.1]",
+        "count": 1278,
+        "meanPred": 0.0419,
+        "empStrictRate": 0.1455,
+        "empNoLossRate": 0.1659
+      },
+      {
+        "bin": "[0.1,0.2]",
+        "count": 756,
+        "meanPred": 0.1463,
+        "empStrictRate": 0.2354,
+        "empNoLossRate": 0.2487
+      },
+      {
+        "bin": "[0.2,0.3]",
+        "count": 558,
+        "meanPred": 0.2516,
+        "empStrictRate": 0.1846,
+        "empNoLossRate": 0.1953
+      },
+      {
+        "bin": "[0.3,0.4]",
+        "count": 658,
+        "meanPred": 0.3519,
+        "empStrictRate": 0.2371,
+        "empNoLossRate": 0.2675
+      },
+      {
+        "bin": "[0.4,0.5]",
+        "count": 613,
+        "meanPred": 0.4505,
+        "empStrictRate": 0.2985,
+        "empNoLossRate": 0.3687
+      },
+      {
+        "bin": "[0.5,0.6]",
+        "count": 545,
+        "meanPred": 0.5444,
+        "empStrictRate": 0.3835,
+        "empNoLossRate": 0.4807
+      },
+      {
+        "bin": "[0.6,0.7]",
+        "count": 450,
+        "meanPred": 0.6488,
+        "empStrictRate": 0.4378,
+        "empNoLossRate": 0.4933
+      },
+      {
+        "bin": "[0.7,0.8]",
+        "count": 429,
+        "meanPred": 0.7501,
+        "empStrictRate": 0.4336,
+        "empNoLossRate": 0.4662
+      },
+      {
+        "bin": "[0.8,0.9]",
+        "count": 623,
+        "meanPred": 0.85,
+        "empStrictRate": 0.4382,
+        "empNoLossRate": 0.4831
+      },
+      {
+        "bin": "[0.9,1.0]",
+        "count": 306,
+        "meanPred": 0.9336,
+        "empStrictRate": 0.6667,
+        "empNoLossRate": 0.6699
+      }
+    ],
+    "thresholdSweep": [
+      {
+        "threshold": 0.35,
+        "acceptedCount": 3308,
+        "acceptRatePct": 53.2,
+        "precisionStrictPct": 40.4,
+        "precisionNoLossOrStrictPct": 45.8,
+        "overallRegressionPct": 0.03,
+        "acceptedRegressionPct": 0.1
+      },
+      {
+        "threshold": 0.5,
+        "acceptedCount": 2353,
+        "acceptRatePct": 37.9,
+        "precisionStrictPct": 45.4,
+        "precisionNoLossOrStrictPct": 50.6,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.65,
+        "acceptedCount": 1580,
+        "acceptRatePct": 25.4,
+        "precisionStrictPct": 47.7,
+        "precisionNoLossOrStrictPct": 50.9,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.75,
+        "acceptedCount": 1146,
+        "acceptRatePct": 18.4,
+        "precisionStrictPct": 49.2,
+        "precisionNoLossOrStrictPct": 52.5,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.85,
+        "acceptedCount": 635,
+        "acceptRatePct": 10.2,
+        "precisionStrictPct": 58.1,
+        "precisionNoLossOrStrictPct": 60.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.9,
+        "acceptedCount": 306,
+        "acceptRatePct": 4.9,
+        "precisionStrictPct": 66.7,
+        "precisionNoLossOrStrictPct": 67.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.95,
+        "acceptedCount": 95,
+        "acceptRatePct": 1.5,
+        "precisionStrictPct": 74.7,
+        "precisionNoLossOrStrictPct": 74.7,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      }
+    ]
+  },
+  "deploymentPredVsGreedy": {
+    "n": 496,
+    "posStrictPct": 5.44,
+    "posNoLossOrStrictPct": 8.06,
+    "rocAucStrict": 0.9542,
+    "rocAucNoLossOrStrict": 0.9111,
+    "eceStrict": 0.1278,
+    "eceNoLossOrStrict": 0.1016,
+    "reliabilityBins": [
+      {
+        "bin": "[0.0,0.1]",
+        "count": 282,
+        "meanPred": 0.0271,
+        "empStrictRate": 0.0,
+        "empNoLossRate": 0.0071
+      },
+      {
+        "bin": "[0.1,0.2]",
+        "count": 59,
+        "meanPred": 0.1425,
+        "empStrictRate": 0.0,
+        "empNoLossRate": 0.0169
+      },
+      {
+        "bin": "[0.2,0.3]",
+        "count": 45,
+        "meanPred": 0.2413,
+        "empStrictRate": 0.0,
+        "empNoLossRate": 0.0667
+      },
+      {
+        "bin": "[0.3,0.4]",
+        "count": 27,
+        "meanPred": 0.3549,
+        "empStrictRate": 0.0741,
+        "empNoLossRate": 0.1481
+      },
+      {
+        "bin": "[0.4,0.5]",
+        "count": 18,
+        "meanPred": 0.4399,
+        "empStrictRate": 0.1111,
+        "empNoLossRate": 0.1667
+      },
+      {
+        "bin": "[0.5,0.6]",
+        "count": 17,
+        "meanPred": 0.5523,
+        "empStrictRate": 0.1176,
+        "empNoLossRate": 0.2353
+      },
+      {
+        "bin": "[0.6,0.7]",
+        "count": 11,
+        "meanPred": 0.6442,
+        "empStrictRate": 0.6364,
+        "empNoLossRate": 0.6364
+      },
+      {
+        "bin": "[0.7,0.8]",
+        "count": 19,
+        "meanPred": 0.7391,
+        "empStrictRate": 0.3158,
+        "empNoLossRate": 0.4211
+      },
+      {
+        "bin": "[0.8,0.9]",
+        "count": 16,
+        "meanPred": 0.8315,
+        "empStrictRate": 0.375,
+        "empNoLossRate": 0.375
+      },
+      {
+        "bin": "[0.9,1.0]",
+        "count": 2,
+        "meanPred": 0.9211,
+        "empStrictRate": 1.0,
+        "empNoLossRate": 1.0
+      }
+    ],
+    "thresholdSweep": [
+      {
+        "threshold": 0.35,
+        "acceptedCount": 99,
+        "acceptRatePct": 20.0,
+        "precisionStrictPct": 26.3,
+        "precisionNoLossOrStrictPct": 31.3,
+        "overallRegressionPct": 1.21,
+        "acceptedRegressionPct": 6.1
+      },
+      {
+        "threshold": 0.5,
+        "acceptedCount": 65,
+        "acceptRatePct": 13.1,
+        "precisionStrictPct": 35.4,
+        "precisionNoLossOrStrictPct": 41.5,
+        "overallRegressionPct": 0.6,
+        "acceptedRegressionPct": 4.6
+      },
+      {
+        "threshold": 0.65,
+        "acceptedCount": 44,
+        "acceptRatePct": 8.9,
+        "precisionStrictPct": 43.2,
+        "precisionNoLossOrStrictPct": 47.7,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.75,
+        "acceptedCount": 26,
+        "acceptRatePct": 5.2,
+        "precisionStrictPct": 42.3,
+        "precisionNoLossOrStrictPct": 46.2,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.85,
+        "acceptedCount": 7,
+        "acceptRatePct": 1.4,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.9,
+        "acceptedCount": 2,
+        "acceptRatePct": 0.4,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.95,
+        "acceptedCount": 0,
+        "acceptRatePct": 0.0,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      }
+    ]
+  },
+  "deploymentOOFPlattCalibrated": {
+    "n": 496,
+    "posStrictPct": 5.44,
+    "posNoLossOrStrictPct": 8.06,
+    "rocAucStrict": 0.9553,
+    "rocAucNoLossOrStrict": 0.9076,
+    "eceStrict": 0.0474,
+    "eceNoLossOrStrict": 0.0303,
+    "reliabilityBins": [
+      {
+        "bin": "[0.0,0.1]",
+        "count": 380,
+        "meanPred": 0.0203,
+        "empStrictRate": 0.0,
+        "empNoLossRate": 0.0158
+      },
+      {
+        "bin": "[0.1,0.2]",
+        "count": 44,
+        "meanPred": 0.1446,
+        "empStrictRate": 0.0682,
+        "empNoLossRate": 0.1364
+      },
+      {
+        "bin": "[0.2,0.3]",
+        "count": 21,
+        "meanPred": 0.2536,
+        "empStrictRate": 0.0952,
+        "empNoLossRate": 0.1429
+      },
+      {
+        "bin": "[0.3,0.4]",
+        "count": 16,
+        "meanPred": 0.3471,
+        "empStrictRate": 0.5,
+        "empNoLossRate": 0.625
+      },
+      {
+        "bin": "[0.4,0.5]",
+        "count": 15,
+        "meanPred": 0.4497,
+        "empStrictRate": 0.4,
+        "empNoLossRate": 0.4667
+      },
+      {
+        "bin": "[0.5,0.6]",
+        "count": 11,
+        "meanPred": 0.5525,
+        "empStrictRate": 0.0909,
+        "empNoLossRate": 0.0909
+      },
+      {
+        "bin": "[0.6,0.7]",
+        "count": 6,
+        "meanPred": 0.6393,
+        "empStrictRate": 0.6667,
+        "empNoLossRate": 0.6667
+      },
+      {
+        "bin": "[0.7,0.8]",
+        "count": 2,
+        "meanPred": 0.7429,
+        "empStrictRate": 1.0,
+        "empNoLossRate": 1.0
+      },
+      {
+        "bin": "[0.8,0.9]",
+        "count": 1,
+        "meanPred": 0.8117,
+        "empStrictRate": 1.0,
+        "empNoLossRate": 1.0
+      },
+      {
+        "bin": "[0.9,1.0]",
+        "count": 0,
+        "meanPred": 0.95,
+        "empStrictRate": null,
+        "empNoLossRate": null
+      }
+    ],
+    "thresholdSweep": [
+      {
+        "threshold": 0.35,
+        "acceptedCount": 42,
+        "acceptRatePct": 8.5,
+        "precisionStrictPct": 45.2,
+        "precisionNoLossOrStrictPct": 50.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.5,
+        "acceptedCount": 20,
+        "acceptRatePct": 4.0,
+        "precisionStrictPct": 40.0,
+        "precisionNoLossOrStrictPct": 40.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.65,
+        "acceptedCount": 4,
+        "acceptRatePct": 0.8,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.75,
+        "acceptedCount": 2,
+        "acceptRatePct": 0.4,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.85,
+        "acceptedCount": 0,
+        "acceptRatePct": 0.0,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.9,
+        "acceptedCount": 0,
+        "acceptRatePct": 0.0,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      },
+      {
+        "threshold": 0.95,
+        "acceptedCount": 0,
+        "acceptRatePct": 0.0,
+        "precisionStrictPct": 100.0,
+        "precisionNoLossOrStrictPct": 100.0,
+        "overallRegressionPct": 0.0,
+        "acceptedRegressionPct": 0.0
+      }
+    ]
+  },
+  "plattParams": {
+    "a": 1.068,
+    "b": -1.3724
+  }
+}

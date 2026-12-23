@@ -1,0 +1,22 @@
+{
+  "schemaId": "book_author",
+  "N": 500,
+  "traceCollectionMs": 19387.5,
+  "gpuDevice": "cuda",
+  "gpu": {
+    "collateMs": 12.5,
+    "trainMs": 3469.61,
+    "domCalMs": 367.7,
+    "safeTuneMs": 72.15,
+    "totalModelMs": 3931.67
+  },
+  "cpu": {
+    "collateMs": 7.31,
+    "trainMs": 1401.68,
+    "domCalMs": 154.87,
+    "safeTuneMs": 77.56,
+    "totalModelMs": 1650.33
+  },
+  "totalColdStartGpuS": 23.32,
+  "totalColdStartCpuS": 21.04
+}

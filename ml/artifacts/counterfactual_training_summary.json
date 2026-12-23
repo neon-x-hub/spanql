@@ -1,0 +1,28 @@
+{
+  "full_model": {
+    "param_count": 11656,
+    "s1_best_val": 2.5955,
+    "s1_time_s": 34.36,
+    "sngp_thresh_p92": 0.2449,
+    "stage2": {
+      "real_groups": 32,
+      "pre_real_val": 3.5231,
+      "post_real_val": 2.3685,
+      "live_dom_pairs": 496
+    }
+  },
+  "sim_only_ablation": {
+    "param_count": 11656,
+    "s1_best_val": 2.6415,
+    "s1_time_s": 34.4,
+    "sngp_thresh_p92": 0.2491,
+    "stage2": {}
+  },
+  "eq_only_ablation": {
+    "param_count": 11656,
+    "s1_best_val": 3.1783,
+    "s1_time_s": 17.09,
+    "sngp_thresh_p92": 0.1668,
+    "stage2": {}
+  }
+}

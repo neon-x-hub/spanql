@@ -1,0 +1,312 @@
+{
+  "lifecycles": [
+    {
+      "schemaId": "book_author",
+      "label": "Book-Author-Review",
+      "timeToFirstDeployQueries": 0,
+      "timeTo90PctOracleQueries": 50,
+      "adwinDetectionQueries": 4,
+      "driftRecoveryQueries": 100,
+      "retrainPostDriftMs": 10679.5,
+      "totalCollect500Ms": 15787.7,
+      "totalCumulativeTrainMs": 7489.6,
+      "totalLifecycleOverheadS": 57.4,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "Cold Start (Safe-Greedy)",
+          "hvNorm": 0.6771,
+          "deployRatePct": 12.7,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 50,
+          "phase": "Model #1 (N=50)",
+          "hvNorm": 0.8618,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 200,
+          "phase": "Model #2 (N=200)",
+          "hvNorm": 0.8141,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 7.9
+        },
+        {
+          "t": 500,
+          "phase": "Saturated (N=500)",
+          "hvNorm": 0.8241,
+          "deployRatePct": 27,
+          "regrStrictPct": 6.3
+        },
+        {
+          "t": 999,
+          "phase": "Pre-Drift Steady",
+          "hvNorm": 0.8241,
+          "deployRatePct": 27,
+          "regrStrictPct": 6.3
+        },
+        {
+          "t": 1000,
+          "phase": "Drift Injected (Uncalibrated)",
+          "hvNorm": 0.82,
+          "deployRatePct": 30.2,
+          "regrStrictPct": 1.6
+        },
+        {
+          "t": 1004,
+          "phase": "ADWIN Drift Detected -> Collecting",
+          "hvNorm": 0.6771,
+          "deployRatePct": 12.7,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 1100,
+          "phase": "Post-Drift Adapted (100 traces)",
+          "hvNorm": 0.8387,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 1200,
+          "phase": "Post-Drift Steady State",
+          "hvNorm": 0.8387,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 4.8
+        }
+      ]
+    },
+    {
+      "schemaId": "ecommerce",
+      "label": "E-Commerce Orders",
+      "timeToFirstDeployQueries": 50,
+      "timeTo90PctOracleQueries": 200,
+      "adwinDetectionQueries": 4,
+      "driftRecoveryQueries": 100,
+      "retrainPostDriftMs": 8144.2,
+      "totalCollect500Ms": 13508.4,
+      "totalCumulativeTrainMs": 7492.7,
+      "totalLifecycleOverheadS": 49.46,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "Cold Start (Safe-Greedy)",
+          "hvNorm": 0.5625,
+          "deployRatePct": 6.3,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 50,
+          "phase": "Model #1 (N=50)",
+          "hvNorm": 0.8019,
+          "deployRatePct": 39.7,
+          "regrStrictPct": 6.3
+        },
+        {
+          "t": 200,
+          "phase": "Model #2 (N=200)",
+          "hvNorm": 0.8082,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 7.9
+        },
+        {
+          "t": 500,
+          "phase": "Saturated (N=500)",
+          "hvNorm": 0.7623,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 11.1
+        },
+        {
+          "t": 999,
+          "phase": "Pre-Drift Steady",
+          "hvNorm": 0.7623,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 11.1
+        },
+        {
+          "t": 1000,
+          "phase": "Drift Injected (Uncalibrated)",
+          "hvNorm": 0.7776,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 3.2
+        },
+        {
+          "t": 1004,
+          "phase": "ADWIN Drift Detected -> Collecting",
+          "hvNorm": 0.5625,
+          "deployRatePct": 6.3,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 1100,
+          "phase": "Post-Drift Adapted (100 traces)",
+          "hvNorm": 0.7776,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 3.2
+        },
+        {
+          "t": 1200,
+          "phase": "Post-Drift Steady State",
+          "hvNorm": 0.7776,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 3.2
+        }
+      ]
+    },
+    {
+      "schemaId": "clinical",
+      "label": "Clinical Biomedical",
+      "timeToFirstDeployQueries": 50,
+      "timeTo90PctOracleQueries": 50,
+      "adwinDetectionQueries": 7,
+      "driftRecoveryQueries": 100,
+      "retrainPostDriftMs": 7526.3,
+      "totalCollect500Ms": 31127.1,
+      "totalCumulativeTrainMs": 7681.1,
+      "totalLifecycleOverheadS": 82.26,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "Cold Start (Safe-Greedy)",
+          "hvNorm": 0.7991,
+          "deployRatePct": 9.5,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 50,
+          "phase": "Model #1 (N=50)",
+          "hvNorm": 0.897,
+          "deployRatePct": 33.3,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 200,
+          "phase": "Model #2 (N=200)",
+          "hvNorm": 0.897,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 500,
+          "phase": "Saturated (N=500)",
+          "hvNorm": 0.8746,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 999,
+          "phase": "Pre-Drift Steady",
+          "hvNorm": 0.8746,
+          "deployRatePct": 38.1,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 1000,
+          "phase": "Drift Injected (Uncalibrated)",
+          "hvNorm": 0.8551,
+          "deployRatePct": 34.9,
+          "regrStrictPct": 1.6
+        },
+        {
+          "t": 1007,
+          "phase": "ADWIN Drift Detected -> Collecting",
+          "hvNorm": 0.7991,
+          "deployRatePct": 9.5,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 1100,
+          "phase": "Post-Drift Adapted (100 traces)",
+          "hvNorm": 0.8553,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 1200,
+          "phase": "Post-Drift Steady State",
+          "hvNorm": 0.8553,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 0
+        }
+      ]
+    },
+    {
+      "schemaId": "social_telemetry",
+      "label": "Social & Telemetry",
+      "timeToFirstDeployQueries": 50,
+      "timeTo90PctOracleQueries": 200,
+      "adwinDetectionQueries": 6,
+      "driftRecoveryQueries": 100,
+      "retrainPostDriftMs": 7569.1,
+      "totalCollect500Ms": 29457.7,
+      "totalCumulativeTrainMs": 7468.1,
+      "totalLifecycleOverheadS": 74.49,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "Cold Start (Safe-Greedy)",
+          "hvNorm": 0.7927,
+          "deployRatePct": 3.2,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 50,
+          "phase": "Model #1 (N=50)",
+          "hvNorm": 0.841,
+          "deployRatePct": 31.7,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 200,
+          "phase": "Model #2 (N=200)",
+          "hvNorm": 0.8697,
+          "deployRatePct": 22.2,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 500,
+          "phase": "Saturated (N=500)",
+          "hvNorm": 0.8405,
+          "deployRatePct": 28.6,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 999,
+          "phase": "Pre-Drift Steady",
+          "hvNorm": 0.8405,
+          "deployRatePct": 28.6,
+          "regrStrictPct": 4.8
+        },
+        {
+          "t": 1000,
+          "phase": "Drift Injected (Uncalibrated)",
+          "hvNorm": 0.8475,
+          "deployRatePct": 33.3,
+          "regrStrictPct": 1.6
+        },
+        {
+          "t": 1006,
+          "phase": "ADWIN Drift Detected -> Collecting",
+          "hvNorm": 0.7927,
+          "deployRatePct": 3.2,
+          "regrStrictPct": 0
+        },
+        {
+          "t": 1100,
+          "phase": "Post-Drift Adapted (100 traces)",
+          "hvNorm": 0.8475,
+          "deployRatePct": 33.3,
+          "regrStrictPct": 1.6
+        },
+        {
+          "t": 1200,
+          "phase": "Post-Drift Steady State",
+          "hvNorm": 0.8475,
+          "deployRatePct": 33.3,
+          "regrStrictPct": 1.6
+        }
+      ]
+    }
+  ]
+}

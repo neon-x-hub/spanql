@@ -1,0 +1,375 @@
+{
+  "totalRuns": 200,
+  "overall": {
+    "n": 200,
+    "maeMs": 4.6,
+    "biasMsPct": -20.63,
+    "maeKb": 128.568,
+    "biasBytesPct": 223.9
+  },
+  "byHypothesis": {
+    "H1_concurrency": {
+      "n": 108,
+      "maeMs": 5.072,
+      "biasMsPct": -18.34,
+      "maeKb": 104.603,
+      "biasBytesPct": 253.68
+    },
+    "H2_join_stitch": {
+      "n": 60,
+      "maeMs": 3,
+      "biasMsPct": -31.04,
+      "maeKb": 186.347,
+      "biasBytesPct": 242.33
+    },
+    "H4_cache_coupling": {
+      "n": 32,
+      "maeMs": 6.006,
+      "biasMsPct": -8.8,
+      "maeKb": 101.11,
+      "biasBytesPct": 88.84
+    }
+  },
+  "h1BiasExceeds10Pct": true,
+  "samples": [
+    {
+      "schemaId": "cal_university",
+      "queryId": "W1_deep_root_sel",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "PRUNE_JOIN",
+        "PRUNE_JOIN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 38,
+      "realDbBytes": 27900,
+      "simExecMs": 34.2,
+      "simDbBytes": 155924.32396243466,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W1_deep_root_sel",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 35,
+      "realDbBytes": 750916,
+      "simExecMs": 30.2,
+      "simDbBytes": 486040.7720515139,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W1_deep_root_sel",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 43,
+      "realDbBytes": 22169,
+      "simExecMs": 39.391999999999996,
+      "simDbBytes": 135636.70115000114,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W2_child_selective",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "PRUNE_JOIN"
+      ],
+      "realExecMs": 5,
+      "realDbBytes": 2657,
+      "simExecMs": 4,
+      "simDbBytes": 52615.44398326036,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W2_child_selective",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 9,
+      "realDbBytes": 50502,
+      "simExecMs": 4,
+      "simDbBytes": 386370.88472853875,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W2_child_selective",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 10,
+      "realDbBytes": 37539,
+      "simExecMs": 7.46,
+      "simDbBytes": 120508.83208361667,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W3_1n_overfetch",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "PRUNE_JOIN"
+      ],
+      "realExecMs": 5,
+      "realDbBytes": 43416,
+      "simExecMs": 4,
+      "simDbBytes": 67807.2390581889,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W3_1n_overfetch",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 8,
+      "realDbBytes": 38585,
+      "simExecMs": 4,
+      "simDbBytes": 50723.49205147289,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W3_1n_overfetch",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 9,
+      "realDbBytes": 16298,
+      "simExecMs": 8,
+      "simDbBytes": 26807.38114999091,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W6_shared_pool_branch",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN",
+        "PRUNE_JOIN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 39,
+      "realDbBytes": 61181,
+      "simExecMs": 38.2,
+      "simDbBytes": 124714.06881859596,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W6_shared_pool_branch",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 54,
+      "realDbBytes": 745755,
+      "simExecMs": 30.2,
+      "simDbBytes": 486040.7720515139,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W6_shared_pool_branch",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 47,
+      "realDbBytes": 91666,
+      "simExecMs": 39.391999999999996,
+      "simDbBytes": 145426.30391436047,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W7_reverse_cache_h4",
+      "hypothesis": "H4",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 56,
+      "realDbBytes": 206156,
+      "simExecMs": 35.391999999999996,
+      "simDbBytes": 241119.95059831755,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W7_reverse_cache_h4",
+      "hypothesis": "H4",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 30,
+      "realDbBytes": 224321,
+      "simExecMs": 30.2,
+      "simDbBytes": 467205.42786868365,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W7_reverse_cache_h4",
+      "hypothesis": "H4",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 52,
+      "realDbBytes": 206156,
+      "simExecMs": 35.391999999999996,
+      "simDbBytes": 241119.95059831755,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W8_cel_limit_h2",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "PRUNE_JOIN"
+      ],
+      "realExecMs": 5,
+      "realDbBytes": 144703,
+      "simExecMs": 4,
+      "simDbBytes": 67807.2390581889,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W8_cel_limit_h2",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 11,
+      "realDbBytes": 54323,
+      "simExecMs": 4,
+      "simDbBytes": 656598.301555683,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W8_cel_limit_h2",
+      "hypothesis": "H2",
+      "poolCap": 3,
+      "modes": [
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 12,
+      "realDbBytes": 54323,
+      "simExecMs": 8,
+      "simDbBytes": 178276.08352604343,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W1_deep_root_sel",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "PRUNE_JOIN",
+        "PRUNE_JOIN",
+        "CHAIN_TOP_DOWN"
+      ],
+      "realExecMs": 39,
+      "realDbBytes": 27900,
+      "simExecMs": 34.2,
+      "simDbBytes": 155924.32396243466,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    },
+    {
+      "schemaId": "cal_university",
+      "queryId": "W1_deep_root_sel",
+      "hypothesis": "H1",
+      "poolCap": 3,
+      "modes": [
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL",
+        "SPECULATE_PARALLEL"
+      ],
+      "realExecMs": 35,
+      "realDbBytes": 750916,
+      "simExecMs": 30.2,
+      "simDbBytes": 486040.7720515139,
+      "queueWaitMs": 0,
+      "cacheHits": 0,
+      "cacheMisses": 0
+    }
+  ]
+}
